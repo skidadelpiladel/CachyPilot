@@ -19,6 +19,9 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   statement-by-statement inside an explicit transaction; a two-migration failure
   test proves schema and version roll back together. Full suite: 339 passed;
   Ruff, format and lock checks clean.
+- Flatpak parser now rejects malformed refs, blank available versions/origins,
+  and extra output columns while retaining blank installed versions as unknown.
+  Added malformed-row regression cases; focused 94 and full 343 tests pass.
 
 ## 2026-12-21 — Baseline and initial read-only foundation
 - Commit `0d0ce84` (`feat: scaffold read-only PySide6 foundation`) established

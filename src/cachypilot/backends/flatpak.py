@@ -26,7 +26,11 @@ def normalize_flatpak_ref(ref: str) -> str:
 
 
 def _validate_ref(ref: str, line: str) -> None:
-    if not ref or "/" not in ref or any(char.isspace() for char in ref):
+    if (
+        not ref
+        or len(ref.split("/")) != 3
+        or any(not part or any(char.isspace() for char in part) for part in ref.split("/"))
+    ):
         raise UpdateParseError(f"unexpected flatpak output: {line!r}")
 
 
@@ -58,11 +62,13 @@ def parse_flatpak_updates(
         if not raw_line.strip():
             continue
         parts = raw_line.split("\t")
-        if len(parts) < 5:
+        if len(parts) != 5:
             raise UpdateParseError(f"unexpected flatpak update output: {raw_line!r}")
         raw_ref, application, name, version, origin = (part.strip() for part in parts[:5])
         normalized_ref = normalize_flatpak_ref(raw_ref)
         _validate_ref(normalized_ref, raw_line)
+        if not version or not origin:
+            raise UpdateParseError(f"unexpected flatpak update output: {raw_line!r}")
 
         is_runtime = raw_ref.startswith("runtime/")
         package_id = normalized_ref if is_runtime else (application or normalized_ref)

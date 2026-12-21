@@ -436,6 +436,10 @@ class TestFlatpakParsing:
             "garbage\n",
             "app/org.gimp.GIMP/x86_64/stable\torg.gimp.GIMP\tGIMP\t2.10.40\n",
             "app/\torg.gimp.GIMP\tGIMP\t2.10.40\tflathub\n",
+            "app/org.gimp.GIMP/x86_64/stable\torg.gimp.GIMP\tGIMP\t\tflathub\n",
+            "app/org.gimp.GIMP/x86_64/stable\torg.gimp.GIMP\tGIMP\t2.10.40\t\n",
+            "app/org.gimp.GIMP/x86_64\torg.gimp.GIMP\tGIMP\t2.10.40\tflathub\n",
+            "app/org.gimp.GIMP/x86_64/stable\torg.gimp.GIMP\tGIMP\t2.10.40\tflathub\textra\n",
         ],
     )
     def test_malformed_update_output_raises(self, output: str) -> None:
