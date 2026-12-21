@@ -378,11 +378,11 @@ class PackagesPage(QWidget):
 
     @property
     def is_refreshing(self) -> bool:
-        return self._installed_worker is not None and self._installed_worker.isRunning()
+        return self._installed_worker is not None
 
     def refresh(self) -> None:
         """Query every available backend in the background (read-only only)."""
-        if self._installed_worker is not None and self._installed_worker.isRunning():
+        if self._installed_worker is not None:
             return
         self._refresh_button.setEnabled(False)
         self._summary.setText("Loading installed packages\u2026")

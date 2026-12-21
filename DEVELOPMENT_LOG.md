@@ -206,3 +206,22 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 297 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `docs: add MIT license and clarify process inspection`.
+
+### Completed follow-up: close worker start/finish race windows
+- **Bugs:** `MainWindow.request_update_check`/`closeEvent`, `PackagesPage.refresh`,
+  and `DashboardPage.refresh` checked `QThread.isRunning()`, which is false
+  between `start()` and the thread actually running and again after the thread
+  stops but before the queued `finished` slot runs. In those windows a second
+  refresh could replace the active worker, or closing the window could bypass
+  waiting for a pending worker. Because the refresh properties also used
+  `isRunning()`, close handling could miss a just-started worker.
+- **Fix:** guard refresh/request/close logic on worker-slot presence
+  (`_update_worker`, `_installed_worker`, `_status_worker`), and make
+  `is_refreshing`/`is_refreshing_status` reflect the slot. Updated offscreen
+  tests to wait for the worker slot to clear (including deterministic
+  ExecutionPreview waits) and added no-op-start regression tests for duplicate
+  status/package refreshes plus rejection while an update worker exists but is
+  not yet running.
+- **Verification:** `uv run pytest -q` → 299 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: guard UI background workers before thread start`.

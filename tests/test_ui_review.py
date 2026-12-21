@@ -551,7 +551,7 @@ class TestExecutionPreviewDialog:
         dialog = self.make_dialog()
         dialog._confirm_checkbox.setChecked(True)
         dialog._start_button.click()
-        wait_until(qapp, lambda: dialog.result is not None and not dialog.is_running)
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
 
         result = dialog.result
         assert result is not None
@@ -574,7 +574,7 @@ class TestExecutionPreviewDialog:
         dialog = self.make_dialog(scenario="failure")
         dialog._confirm_checkbox.setChecked(True)
         dialog._start_button.click()
-        wait_until(qapp, lambda: dialog.result is not None and not dialog.is_running)
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
 
         result = dialog.result
         assert result is not None
@@ -587,7 +587,7 @@ class TestExecutionPreviewDialog:
         dialog = self.make_dialog(scenario="cancelled")
         dialog._confirm_checkbox.setChecked(True)
         dialog._start_button.click()
-        wait_until(qapp, lambda: dialog.result is not None and not dialog.is_running)
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
 
         result = dialog.result
         assert result is not None
@@ -601,7 +601,7 @@ class TestExecutionPreviewDialog:
         dialog._start_button.click()
         wait_until(
             qapp,
-            lambda: not dialog.is_running and "could not start" in dialog._status_label.text(),
+            lambda: dialog.worker is None and "could not start" in dialog._status_label.text(),
         )
         assert dialog.result is None
         assert "pacman" in dialog._status_label.text()
@@ -617,7 +617,7 @@ class TestExecutionPreviewDialog:
         dialog._start_button.click()
         wait_until(
             qapp,
-            lambda: not dialog.is_running and "could not start" in dialog._status_label.text(),
+            lambda: dialog.worker is None and "could not start" in dialog._status_label.text(),
         )
         assert dialog.result is None
         status = dialog._status_label.text().lower()
@@ -636,7 +636,7 @@ class TestExecutionPreviewDialog:
             assert dialog._cancel_button.isEnabled()
         finally:
             inspector.release.set()
-        wait_until(qapp, lambda: dialog.result is not None and not dialog.is_running)
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
         assert dialog.result is not None
         assert dialog.result.status is ExecutionStatus.CANCELLED
         assert "cancelled" in dialog._status_label.text().lower()
@@ -648,7 +648,7 @@ class TestExecutionPreviewDialog:
         dialog = self.make_dialog()
         dialog._confirm_checkbox.setChecked(True)
         dialog._start_button.click()
-        wait_until(qapp, lambda: dialog.result is not None and not dialog.is_running)
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
         dialog.cancel_simulation()
         assert "could not be requested" in dialog._status_label.text().lower()
         assert not dialog._cancel_button.isEnabled()
@@ -667,7 +667,7 @@ class TestExecutionPreviewDialog:
             assert dialog._cancel_button.isEnabled()
         finally:
             inspector.release.set()
-        wait_until(qapp, lambda: dialog.result is not None and not dialog.is_running)
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
         assert dialog.result is not None
         assert dialog.result.status is ExecutionStatus.SUCCEEDED
 
@@ -724,7 +724,7 @@ class TestExecutionPreviewDialog:
         wait_until(
             qapp,
             lambda: (
-                dialog.result is not None and not dialog.is_running and not dialog._close_when_done
+                dialog.result is not None and dialog.worker is None and not dialog._close_when_done
             ),
         )
         assert dialog.result is not None
@@ -784,7 +784,7 @@ class TestExecutionPreviewDialog:
         )
         dialog._confirm_checkbox.setChecked(True)
         dialog._start_button.click()
-        wait_until(qapp, lambda: dialog.result is not None and not dialog.is_running)
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
         simulated = dialog.result
         assert simulated is not None
         assert simulated.status is ExecutionStatus.SUCCEEDED

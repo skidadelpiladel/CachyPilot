@@ -120,7 +120,7 @@ class DashboardPage(QWidget):
 
     @property
     def is_refreshing_status(self) -> bool:
-        return self._status_worker is not None and self._status_worker.isRunning()
+        return self._status_worker is not None
 
     def refresh(self) -> None:
         self._system_info = detect_system_info()
@@ -132,7 +132,7 @@ class DashboardPage(QWidget):
         self._render_source_labels()
         if not self._backends:
             return
-        if self._status_worker is not None and self._status_worker.isRunning():
+        if self._status_worker is not None:
             return
         self._refresh_button.setEnabled(False)
         worker = BackendStatusWorker(self._backends, self)

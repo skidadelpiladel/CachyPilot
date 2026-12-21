@@ -18,7 +18,7 @@ from cachypilot.core.models import BackendKind, Package, Update
 from cachypilot.ui.main_window import MainWindow
 from cachypilot.ui.pages.dashboard import DashboardPage
 from cachypilot.ui.pages.packages import PackagesPage
-from cachypilot.ui.workers import UpdateCheckWorker
+from cachypilot.ui.workers import InstalledPackagesWorker, UpdateCheckWorker
 from cachypilot.updates import BackendCheckStatus, UpdateCheckResult, UpdateManager
 from fakes import FakeRunner, make_which
 
@@ -247,6 +247,25 @@ class TestDashboardUpdates:
         assert "available" in label
         assert "Pacman v7.1.0" in label
 
+    def test_status_refresh_rejected_before_worker_thread_starts(
+        self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from cachypilot.ui.workers import BackendStatusWorker
+
+        monkeypatch.setattr(BackendStatusWorker, "start", lambda self: None)
+        backends = fake_backends()
+        page = DashboardPage(backends)
+        first_worker = page._status_worker
+        assert first_worker is not None
+        assert page.is_refreshing_status
+        assert not page._refresh_button.isEnabled()
+
+        page.refresh()
+
+        assert page._status_worker is first_worker
+        assert not page._refresh_button.isEnabled()
+        page._status_worker = None
+
 
 class TestPackagesUpdatesTab:
     def test_renders_updates_and_filters_by_source(self, qapp: QApplication) -> None:
@@ -333,7 +352,7 @@ class TestPackagesUpdatesTab:
 
         wait_until(
             qapp,
-            lambda: page._table.rowCount() == 1 and not page.is_refreshing,
+            lambda: page._table.rowCount() == 1 and page._installed_worker is None,
         )
         assert page._table.item(0, 1).text() == "org.gimp.GIMP"
         summary = page._summary.text()
@@ -361,7 +380,7 @@ class TestPackagesUpdatesTab:
 
         wait_until(
             qapp,
-            lambda: page._table.rowCount() == 1 and not page.is_refreshing,
+            lambda: page._table.rowCount() == 1 and page._installed_worker is None,
         )
         assert page._table.rowCount() == 1
         assert "unexpected backend error: backend bug" in page._summary.text()
@@ -409,10 +428,27 @@ class TestPackagesUpdatesTab:
         finally:
             release.set()
 
-        wait_until(qapp, lambda: page._table.rowCount() == 1 and not page.is_refreshing)
+        wait_until(qapp, lambda: page._table.rowCount() == 1 and page._installed_worker is None)
         assert page._table.item(0, 1).text() == "bash"
         assert page._refresh_button.isEnabled()
         assert finished == [True]
+
+    def test_installed_refresh_rejected_before_worker_thread_starts(
+        self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(InstalledPackagesWorker, "start", lambda self: None)
+        page = PackagesPage(fake_backends())
+        page.refresh()
+        first_worker = page._installed_worker
+        assert first_worker is not None
+        assert page.is_refreshing
+        assert not page._refresh_button.isEnabled()
+
+        page.refresh()
+
+        assert page._installed_worker is first_worker
+        assert not page._refresh_button.isEnabled()
+        page._installed_worker = None
 
     def test_close_waits_for_installed_packages_worker(self, qapp: QApplication) -> None:
         import threading
@@ -507,15 +543,16 @@ class TestMainWindowUpdateChecks:
         manager = UpdateManager([])
         window = MainWindow(backends=[], update_manager=manager)
 
-        class FinishingWorker:
+        class PendingWorker:
             def isRunning(self) -> bool:
-                return True
+                return False
 
-        window._update_worker = FinishingWorker()  # type: ignore[assignment]
+        window._update_worker = PendingWorker()  # type: ignore[assignment]
         window.request_update_check()
 
         assert "already running" in window.statusBar().currentMessage()
-        assert isinstance(window._update_worker, FinishingWorker)
+        assert isinstance(window._update_worker, PendingWorker)
+        window._update_worker = None
         window.close()
 
     def test_stale_worker_finished_signal_does_not_clear_new_worker(
