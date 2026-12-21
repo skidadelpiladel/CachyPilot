@@ -369,3 +369,21 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 322 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: decode malformed command output without crashing`.
+
+### Completed follow-up: validate installed package and status metadata
+- **Bug:** `InstalledPackagesWorker` and `BackendStatusWorker` validated only the
+  top-level record class. A backend returning a `Package` with non-string/blank
+  fields or a mismatched source, or a `BackendStatus` with a mismatched kind or
+  malformed field types, could misattribute data or raise inside UI result
+  slots.
+- **Fix:** added metadata validators in the workers: packages require non-blank
+  string `name`/`version` and a `BackendKind` matching the queried backend;
+  statuses require a matching kind, boolean availability, string/None
+  executable/version and string detail. Malformed records isolate only that
+  backend with a clear error.
+- **Regression tests:** mismatched status kind renders unavailable with the
+  validation error; malformed package name and mismatched package backend each
+  keep healthy Flatpak results while reporting the isolated failure.
+- **Verification:** `uv run pytest -q` → 325 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate installed package and status metadata`.

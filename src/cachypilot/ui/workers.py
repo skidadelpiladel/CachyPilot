@@ -6,8 +6,48 @@ from PySide6.QtCore import QThread, Signal
 
 from ..backends.base import BackendStatus, Capability
 from ..core.errors import BackendError, UpdateCheckInProgressError
-from ..core.models import Package
+from ..core.models import BackendKind, Package
 from ..updates.manager import UpdateManager
+
+
+def _validate_installed_package(backend_kind: BackendKind, package: object) -> Package:
+    """Validate one installed-package record before it reaches the UI."""
+    if not isinstance(package, Package):
+        raise TypeError(f"backend returned a non-Package item ({type(package).__name__})")
+    for field_name in ("name", "version"):
+        value = getattr(package, field_name)
+        if not isinstance(value, str) or not value.strip():
+            raise TypeError(f"Package.{field_name} must be a non-blank string")
+    if not isinstance(package.backend, BackendKind):
+        raise TypeError("Package.backend is not a BackendKind")
+    if package.backend is not backend_kind:
+        raise TypeError(
+            f"Package backend {package.backend.value!r} does not match backend kind "
+            f"{backend_kind.value!r}"
+        )
+    return package
+
+
+def _validate_backend_status(backend_kind: BackendKind, status: object) -> BackendStatus:
+    """Validate a backend availability snapshot before the dashboard uses it."""
+    if not isinstance(status, BackendStatus):
+        raise TypeError(f"backend returned {type(status).__name__}, expected BackendStatus")
+    if not isinstance(status.kind, BackendKind):
+        raise TypeError("BackendStatus.kind is not a BackendKind")
+    if status.kind is not backend_kind:
+        raise TypeError(
+            f"BackendStatus kind {status.kind.value!r} does not match backend kind "
+            f"{backend_kind.value!r}"
+        )
+    if not isinstance(status.available, bool):
+        raise TypeError("BackendStatus.available must be a bool")
+    for field_name in ("executable", "version"):
+        value = getattr(status, field_name)
+        if value is not None and not isinstance(value, str):
+            raise TypeError(f"BackendStatus.{field_name} must be a string or None")
+    if not isinstance(status.detail, str):
+        raise TypeError("BackendStatus.detail must be a string")
+    return status
 
 
 class UpdateCheckWorker(QThread):
@@ -44,11 +84,7 @@ class BackendStatusWorker(QThread):
         statuses: list[BackendStatus] = []
         for backend in self._backends:
             try:
-                status = backend.status()
-                if not isinstance(status, BackendStatus):
-                    raise TypeError(
-                        f"backend returned {type(status).__name__}, expected BackendStatus"
-                    )
+                status = _validate_backend_status(backend.kind, backend.status())
                 statuses.append(status)
             except Exception as exc:  # isolate unexpected backend failures
                 statuses.append(
@@ -87,11 +123,7 @@ class InstalledPackagesWorker(QThread):
                         )
                     staged: list[Package] = []
                     for package in found:
-                        if not isinstance(package, Package):
-                            raise TypeError(
-                                f"backend returned a non-Package item ({type(package).__name__})"
-                            )
-                        staged.append(package)
+                        staged.append(_validate_installed_package(backend.kind, package))
                     packages.extend(staged)
                 except BackendError as exc:
                     problems.append(str(exc))

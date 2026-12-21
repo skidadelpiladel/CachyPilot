@@ -231,6 +231,39 @@ class TestDashboardUpdates:
         finally:
             page.close()
 
+    def test_status_with_mismatched_kind_is_isolated(self, qapp: QApplication) -> None:
+        class WrongKindStatusBackend(PackageBackend):
+            kind = BackendKind.PACMAN
+            _default_executable = "stub"
+
+            def __init__(self) -> None:
+                super().__init__(runner=FakeRunner(), which=make_which(["stub"]))
+
+            def status(self):
+                return BackendStatus(
+                    kind=BackendKind.AUR,
+                    available=True,
+                    executable="/usr/bin/yay",
+                )
+
+            def list_installed(self) -> list[Package]:
+                return []
+
+            def list_updates(self) -> list[Update]:
+                return []
+
+        page = DashboardPage([WrongKindStatusBackend()])
+        try:
+            wait_until(
+                qapp,
+                lambda: not page.is_refreshing_status and page._status_worker is None,
+            )
+            text = page._source_labels[BackendKind.PACMAN].text()
+            assert "not available" in text
+            assert "does not match backend kind" in text
+        finally:
+            page.close()
+
     def test_status_refresh_runs_off_ui_thread(self, qapp: QApplication) -> None:
         import threading
 
@@ -449,6 +482,42 @@ class TestPackagesUpdatesTab:
         summary = page._summary.text()
         assert "1 package(s)" in summary
         assert "non-Package" in summary
+
+    @pytest.mark.parametrize(
+        ("bad_package", "expected_error"),
+        [
+            (Package(None, "1.0", BackendKind.PACMAN), "Package.name must be a non-blank string"),
+            (
+                Package("bash", "1.0", BackendKind.AUR),
+                "does not match backend kind",
+            ),
+        ],
+    )
+    def test_malformed_installed_package_metadata_is_isolated(
+        self,
+        qapp: QApplication,
+        monkeypatch: pytest.MonkeyPatch,
+        bad_package: Package,
+        expected_error: str,
+    ) -> None:
+        runner = FakeRunner()
+        runner.add(
+            ["/usr/bin/flatpak", "list", "--app", "--columns=application,version"],
+            stdout="org.gimp.GIMP\t2.10.38\n",
+        )
+        pacman_backend = PacmanBackend(runner=runner, which=make_which(["pacman"]))
+        flatpak_backend = FlatpakBackend(runner=runner, which=make_which(["flatpak"]))
+        monkeypatch.setattr(pacman_backend, "list_installed", lambda: [bad_package])
+        page = PackagesPage([pacman_backend, flatpak_backend])
+
+        page.refresh()
+
+        wait_until(
+            qapp,
+            lambda: page._table.rowCount() == 1 and page._installed_worker is None,
+        )
+        assert page._table.item(0, 1).text() == "org.gimp.GIMP"
+        assert expected_error in page._summary.text()
 
     def test_installed_refresh_runs_off_ui_thread_and_ignores_duplicates(
         self, qapp: QApplication
