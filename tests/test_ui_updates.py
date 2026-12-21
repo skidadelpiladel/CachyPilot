@@ -19,7 +19,7 @@ from cachypilot.ui.main_window import MainWindow
 from cachypilot.ui.pages.dashboard import DashboardPage
 from cachypilot.ui.pages.packages import PackagesPage
 from cachypilot.ui.workers import InstalledPackagesWorker, UpdateCheckWorker
-from cachypilot.updates import BackendCheckStatus, UpdateCheckResult, UpdateManager
+from cachypilot.updates import BackendCheckStatus, SourceStatus, UpdateCheckResult, UpdateManager
 from fakes import FakeRunner, make_which
 
 
@@ -45,7 +45,7 @@ def make_result(
             statuses.append(
                 BackendCheckStatus(
                     kind=kind,
-                    ok=False,
+                    status=SourceStatus.FAILED,
                     update_count=0,
                     error=failed[kind],
                     duration_seconds=0.1,
@@ -55,7 +55,7 @@ def make_result(
             statuses.append(
                 BackendCheckStatus(
                     kind=kind,
-                    ok=True,
+                    status=SourceStatus.SUCCESS,
                     update_count=sum(1 for item in updates if item.source is kind),
                     duration_seconds=0.2,
                 )

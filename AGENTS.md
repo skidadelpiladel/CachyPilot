@@ -31,7 +31,11 @@ Architecture:
   package-manager mutation code.
 - `src/cachypilot/ui/`: PySide6 pages, dialogs and `QThread` workers. UI code
   never constructs or invokes commands directly.
-- `src/cachypilot/database/`: small SQLite store (not yet wired into startup).
+- `src/cachypilot/database/`: versioned SQLite metadata and Update History
+  store. History completion consumes typed manager source statuses, validates
+  expected sources and writes run, source, warning, and analysis snapshots in
+  one transaction. Keep completed records immutable; migration 2 follows the
+  existing metadata migration 1.
 
 ## Coding conventions
 
@@ -95,6 +99,10 @@ After every meaningful change:
 
 Tests must remain deterministic and resource-light; use fakes/events rather
 than arbitrary sleeps or heavy loops.
+
+Database history tests should cover migration from schema 1, explicit source
+statuses, result consistency, rollback, one-time completion, and immutable
+completed records. Never infer a source status from an error message.
 
 ## Autonomous development workflow
 

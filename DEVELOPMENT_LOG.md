@@ -486,3 +486,13 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 337 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate update manager results in UI worker`.
+
+### Update History database milestone
+- Added schema migration 2 for check runs, per-source statuses, and warnings;
+  existing schema 1 databases migrate forward while preserving metadata.
+- Added typed `SUCCESS`, `FAILED`, `UNAVAILABLE`, and `SKIPPED` source results
+  to the update manager and persisted them with separate error and reason fields.
+- History completion validates the expected source set and analysis totals,
+  derives the overall outcome, and writes completion atomically once.
+- **Verification:** `uv run pytest -q` → 363 passed; Ruff clean;
+  `ruff format --check .` → 58 files passed; `uv lock --check` clean.

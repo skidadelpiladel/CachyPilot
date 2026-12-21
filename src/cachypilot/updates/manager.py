@@ -7,6 +7,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from enum import StrEnum
 
 from ..backends.base import PackageBackend
 from ..core.errors import BackendError, UpdateCheckInProgressError
@@ -18,11 +19,45 @@ class BackendCheckStatus:
     """Outcome of checking one backend, including partial failures."""
 
     kind: BackendKind
-    ok: bool
+    status: SourceStatus
     update_count: int
     error: str | None = None
+    reason: str | None = None
     duration_seconds: float = 0.0
     warnings: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.kind, BackendKind) or not isinstance(self.status, SourceStatus):
+            raise TypeError("kind and status must be typed values")
+        if (
+            isinstance(self.update_count, bool)
+            or not isinstance(self.update_count, int)
+            or self.update_count < 0
+        ):
+            raise ValueError("update_count must be a non-negative integer")
+        if self.status is SourceStatus.SUCCESS and (self.error or self.reason):
+            raise ValueError("successful source cannot have an error or reason")
+        if self.status is SourceStatus.FAILED and (
+            not self.error or self.reason or self.update_count
+        ):
+            raise ValueError("failed source requires an error and zero updates")
+        if self.status is SourceStatus.UNAVAILABLE and (
+            not self.reason or self.error or self.update_count
+        ):
+            raise ValueError("unavailable source requires a reason and zero updates")
+        if self.status is SourceStatus.SKIPPED and (self.error or self.reason or self.update_count):
+            raise ValueError("skipped source cannot have updates, error or reason")
+
+    @property
+    def ok(self) -> bool:
+        return self.status is SourceStatus.SUCCESS
+
+
+class SourceStatus(StrEnum):
+    SUCCESS = "success"
+    FAILED = "failed"
+    UNAVAILABLE = "unavailable"
+    SKIPPED = "skipped"
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +194,7 @@ class UpdateManager:
                     statuses.append(
                         BackendCheckStatus(
                             kind=backend.kind,
-                            ok=False,
+                            status=SourceStatus.FAILED,
                             update_count=0,
                             error=str(exc),
                             duration_seconds=time.monotonic() - backend_started,
@@ -170,7 +205,7 @@ class UpdateManager:
                     statuses.append(
                         BackendCheckStatus(
                             kind=backend.kind,
-                            ok=False,
+                            status=SourceStatus.FAILED,
                             update_count=0,
                             error=f"unexpected error: {exc}",
                             duration_seconds=time.monotonic() - backend_started,
@@ -183,7 +218,7 @@ class UpdateManager:
                 statuses.append(
                     BackendCheckStatus(
                         kind=backend.kind,
-                        ok=True,
+                        status=SourceStatus.SUCCESS,
                         update_count=accepted,
                         duration_seconds=time.monotonic() - backend_started,
                         warnings=warnings,

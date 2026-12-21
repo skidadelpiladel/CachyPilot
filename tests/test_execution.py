@@ -44,7 +44,7 @@ from cachypilot.transactions import (
     TransactionPlan,
     create_transaction_plan,
 )
-from cachypilot.updates import BackendCheckStatus, UpdateCheckResult
+from cachypilot.updates import BackendCheckStatus, SourceStatus, UpdateCheckResult
 from fakes import FakeRunner, make_which
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
@@ -108,13 +108,15 @@ def make_result(
     for kind in BackendKind:
         if kind in failed:
             statuses.append(
-                BackendCheckStatus(kind=kind, ok=False, update_count=0, error=failed[kind])
+                BackendCheckStatus(
+                    kind=kind, status=SourceStatus.FAILED, update_count=0, error=failed[kind]
+                )
             )
         else:
             statuses.append(
                 BackendCheckStatus(
                     kind=kind,
-                    ok=True,
+                    status=SourceStatus.SUCCESS,
                     update_count=sum(1 for update in updates if update.source is kind),
                 )
             )

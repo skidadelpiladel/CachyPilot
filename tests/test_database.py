@@ -3,12 +3,124 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from cachypilot.config import cache_dir, config_dir, data_dir, database_path
+from cachypilot.core.models import BackendKind, Update
 from cachypilot.database.store import LATEST_VERSION, Database
+from cachypilot.updates import (
+    AdvisoryCoverage,
+    BackendCheckStatus,
+    Recommendation,
+    SourceStatus,
+    UpdateAnalysis,
+    UpdateCheckResult,
+)
+
+
+def _history_result(statuses, count: int = 0) -> tuple[UpdateCheckResult, UpdateAnalysis]:
+    now = datetime.now(UTC)
+    updates = ()
+    result = UpdateCheckResult(updates, tuple(statuses), now, now + timedelta(seconds=1))
+    return result, UpdateAnalysis(
+        Recommendation.NORMAL, "test", count, AdvisoryCoverage.UNAVAILABLE
+    )
+
+
+def _statuses(*, failed=(), unavailable=(), skipped=(), updates=0):
+    values = []
+    for kind in BackendKind:
+        if kind in failed:
+            values.append(BackendCheckStatus(kind, SourceStatus.FAILED, 0, error="failure"))
+        elif kind in unavailable:
+            values.append(
+                BackendCheckStatus(kind, SourceStatus.UNAVAILABLE, 0, reason="not installed")
+            )
+        elif kind in skipped:
+            values.append(BackendCheckStatus(kind, SourceStatus.SKIPPED, 0))
+        else:
+            values.append(BackendCheckStatus(kind, SourceStatus.SUCCESS, updates))
+    return values
+
+
+def test_history_persists_source_statuses_and_outcomes(tmp_path: Path) -> None:
+    db = Database(tmp_path / "history.db")
+    db.migrate()
+    statuses = _statuses(
+        failed={BackendKind.PACMAN}, unavailable={BackendKind.AUR}, skipped={BackendKind.FLATPAK}
+    )
+    result, analysis = _history_result(statuses)
+    run_id = db.begin_check(result.started_at)
+    db.complete_check(run_id, result, analysis)
+    entry = db.list_check_history()[0]
+    assert entry.outcome.value == "failed"
+    assert {source.status for source in entry.sources} == {
+        SourceStatus.FAILED,
+        SourceStatus.UNAVAILABLE,
+        SourceStatus.SKIPPED,
+    }
+    aur = next(source for source in entry.sources if source.source == "aur")
+    assert aur.reason == "not installed" and aur.error is None
+
+
+@pytest.mark.parametrize("updates", [0, 2])
+def test_history_persists_success_counts(tmp_path: Path, updates: int) -> None:
+    db = Database(tmp_path / "history.db")
+    db.migrate()
+    result, analysis = _history_result(_statuses(updates=updates), updates * 3)
+    if updates:
+        analysis = UpdateAnalysis(Recommendation.NORMAL, "test", 0, AdvisoryCoverage.UNAVAILABLE)
+        result = UpdateCheckResult((), tuple(_statuses()), result.started_at, result.finished_at)
+    run_id = db.begin_check(result.started_at)
+    db.complete_check(run_id, result, analysis)
+    assert db.list_check_history()[0].outcome.value == "success"
+
+
+def test_history_rejects_missing_duplicate_and_mismatched_results(tmp_path: Path) -> None:
+    db = Database(tmp_path / "history.db")
+    db.migrate()
+    result, analysis = _history_result(_statuses()[:-1])
+    run_id = db.begin_check(result.started_at)
+    with pytest.raises(ValueError, match="explicitly include"):
+        db.complete_check(run_id, result, analysis)
+    statuses = _statuses()
+    result, analysis = _history_result([*statuses, statuses[0]])
+    with pytest.raises(ValueError, match="duplicate"):
+        db.complete_check(run_id, result, analysis)
+    now = datetime.now(UTC)
+    updates = tuple(
+        Update(str(index), str(index), "1", "2", kind)
+        for index, kind in enumerate((BackendKind.PACMAN, BackendKind.AUR))
+    )
+    result = UpdateCheckResult(updates, tuple(_statuses()), now, now + timedelta(seconds=1))
+    analysis = UpdateAnalysis(Recommendation.NORMAL, "test", 2, AdvisoryCoverage.UNAVAILABLE)
+    run_id = db.begin_check(now)
+    with pytest.raises(ValueError, match="total"):
+        db.complete_check(run_id, result, analysis)
+    assert db.list_check_history()[0].outcome.value == "running"
+
+
+def test_history_completion_is_one_time_and_atomic(tmp_path: Path) -> None:
+    db = Database(tmp_path / "history.db")
+    db.migrate()
+    result, analysis = _history_result(_statuses())
+    run_id = db.begin_check(result.started_at)
+    with db.session() as connection:
+        connection.execute(
+            "CREATE TRIGGER fail_history_source BEFORE INSERT ON check_sources "
+            "BEGIN SELECT RAISE(FAIL, 'forced'); END"
+        )
+    with pytest.raises(Exception, match="forced"):
+        db.complete_check(run_id, result, analysis)
+    assert db.list_check_history()[0].outcome.value == "running"
+    with db.session() as connection:
+        connection.execute("DROP TRIGGER fail_history_source")
+    db.complete_check(run_id, result, analysis)
+    with pytest.raises(ValueError, match="already completed"):
+        db.complete_check(run_id, result, analysis)
 
 
 def test_migrate_creates_schema(tmp_path: Path) -> None:
@@ -16,6 +128,25 @@ def test_migrate_creates_schema(tmp_path: Path) -> None:
     assert db.schema_version() == 0
     assert db.migrate() == LATEST_VERSION
     assert db.schema_version() == LATEST_VERSION
+    with db.session() as connection:
+        tables = {
+            row[0]
+            for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+    assert {"meta", "check_runs", "check_sources", "check_warnings"} <= tables
+
+
+def test_existing_version_one_database_migrates_to_version_two(tmp_path: Path) -> None:
+    path = tmp_path / "existing.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        connection.execute("INSERT INTO meta VALUES ('preserved', 'yes')")
+        connection.execute("PRAGMA user_version = 1")
+
+    db = Database(path)
+    assert db.migrate() == 2
+    assert db.schema_version() == 2
+    assert db.get_meta("preserved") == "yes"
 
 
 def test_migrate_is_idempotent(tmp_path: Path) -> None:

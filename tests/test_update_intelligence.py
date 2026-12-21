@@ -9,6 +9,7 @@ from cachypilot.updates import (
     AdvisoryCoverage,
     BackendCheckStatus,
     Recommendation,
+    SourceStatus,
     UpdateCheckResult,
     analyse_updates,
 )
@@ -16,7 +17,12 @@ from cachypilot.updates import (
 
 def result(total: int, failed: bool = False) -> UpdateCheckResult:
     updates = tuple(Update(str(n), str(n), "1", "2", BackendKind.PACMAN) for n in range(total))
-    status = BackendCheckStatus(BackendKind.PACMAN, not failed, total, "failed" if failed else None)
+    status = BackendCheckStatus(
+        BackendKind.PACMAN,
+        SourceStatus.FAILED if failed else SourceStatus.SUCCESS,
+        total if not failed else 0,
+        "failed" if failed else None,
+    )
     now = datetime.now(UTC)
     return UpdateCheckResult(updates, (status,), now, now)
 

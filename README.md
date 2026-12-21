@@ -324,9 +324,11 @@ package-manager conflict checks atomically on the privileged side.
 - Simulated dry-run execution backend and clearly labelled GUI execution
   preview (success, failure and cancellation scenarios). **No real package
   operations are implemented.**
-- Minimal SQLite store (`cachypilot.database`) with a versioned schema and
-  key/value metadata. Startup creates/migrates it and records the app version;
-  no check history or user settings are persisted yet.
+- SQLite metadata and Update History storage with forward migrations. History
+  records check timestamps, analysis snapshots, warnings, and explicit
+  `success`, `failed`, `unavailable`, and `skipped` source statuses. Completion
+  is transactional and records are append-only after completion. History
+  persistence is not yet connected to application startup or the UI.
 - Refuses to start the GUI as root.
 
 ## Not implemented yet
@@ -339,7 +341,8 @@ package-manager conflict checks atomically on the privileged side.
 - Repository synchronisation or system upgrades (`pacman -Sy`, `pacman -Syu`).
 - AUR builds or `paru`/`yay` sysupgrade operations.
 - Flatpak installation, uninstallation or updates.
-- Storing check history or user settings in SQLite.
+- Displaying or browsing persisted check history in the UI; user settings are
+  also not stored in SQLite.
 - Automatic or scheduled background checks; checks only run when requested.
 - Service management (out of scope; CachyPilot focuses on software updates).
 
