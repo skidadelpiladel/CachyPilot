@@ -36,6 +36,9 @@ Architecture:
   expected sources and writes run, source, warning, and analysis snapshots in
   one transaction. Keep completed records immutable; migration 2 follows the
   existing metadata migration 1.
+- `web/`: separate static browser demonstration. Keep sample data isolated
+  from presentation code, preserve static-host compatibility, and never add
+  system command or filesystem access to browser code.
 
 ## Coding conventions
 

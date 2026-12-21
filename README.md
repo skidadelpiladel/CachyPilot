@@ -41,6 +41,16 @@ Runtime tools (only the ones you want to check):
 
 No new Python dependencies are needed for update detection.
 
+## Browser demonstration
+
+The standalone static demo lives in `web/` and uses deterministic sample data;
+it never inspects the visitor's computer or runs package commands. Serve it
+locally with `python -m http.server 8000 --directory web`, then open
+`http://localhost:8000`. It has no account, backend, or connection to the
+native PySide6 application. The dashboard's check button only replays the
+sample snapshot; Packages, Review, and History are labelled placeholders.
+The sample-data test can be run with `node --test web/sample-data.test.js`.
+
 ## How update detection works
 
 Clicking **Check for Updates** (Dashboard or Packages page) runs one check in a

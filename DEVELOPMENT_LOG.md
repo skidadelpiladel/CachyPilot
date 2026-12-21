@@ -496,3 +496,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   derives the overall outcome, and writes completion atomically once.
 - **Verification:** `uv run pytest -q` → 363 passed; Ruff clean;
   `ruff format --check .` → 58 files passed; `uv lock --check` clean.
+
+### Web demo foundation
+- Added a standalone responsive static dashboard with deterministic Pacman,
+  AUR, and Flatpak sample data, simulated check interaction, and working
+  Dashboard/Packages/Review/History navigation.
+- Documented local serving with Python's standard-library HTTP server. The
+  demo does not inspect a visitor's device, execute package operations, or
+  connect to the native application. Added a Node built-in sample-data test.
