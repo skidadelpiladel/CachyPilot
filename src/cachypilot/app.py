@@ -48,10 +48,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    open_default_database()
+    database = open_default_database()
 
     from .ui.main_window import MainWindow
 
-    window = MainWindow()
+    window = MainWindow(database=database)
     window.show()
     return app.exec()

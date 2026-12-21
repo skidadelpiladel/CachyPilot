@@ -22,6 +22,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Flatpak parser now rejects malformed refs, blank available versions/origins,
   and extra output columns while retaining blank installed versions as unknown.
   Added malformed-row regression cases; focused 94 and full 343 tests pass.
+- The package source filter now persists through the initialized metadata store
+  and restores on launch. Database ownership is passed from startup to the
+  window, avoiding page-level DB creation/migration. Full suite: 344 passed;
+  Ruff, format and lock checks clean. Full update history remains unimplemented:
+  it needs a deliberate representation for per-source failures and warnings.
 
 ## 2026-12-21 — Baseline and initial read-only foundation
 - Commit `0d0ce84` (`feat: scaffold read-only PySide6 foundation`) established

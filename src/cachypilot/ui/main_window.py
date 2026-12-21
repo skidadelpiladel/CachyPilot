@@ -35,6 +35,7 @@ class MainWindow(QMainWindow):
         backends: Sequence[PackageBackend] | None = None,
         update_manager: UpdateManager | None = None,
         parent=None,
+        database=None,
     ) -> None:
         super().__init__(parent)
         self._backends = list(backends) if backends is not None else discover_backends()
@@ -57,7 +58,7 @@ class MainWindow(QMainWindow):
 
         self._stack = QStackedWidget(central)
         self._dashboard = DashboardPage(self._backends, parent=self._stack)
-        self._packages = PackagesPage(self._backends, parent=self._stack)
+        self._packages = PackagesPage(self._backends, parent=self._stack, database=database)
         self._stack.addWidget(self._dashboard)
         self._stack.addWidget(self._packages)
         layout.addWidget(self._stack, 1)

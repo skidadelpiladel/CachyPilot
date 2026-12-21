@@ -336,6 +336,26 @@ class TestDashboardUpdates:
 
 
 class TestPackagesUpdatesTab:
+    def test_source_filter_persists_and_restores(self, qapp: QApplication) -> None:
+        class MemoryDatabase:
+            value = ""
+
+            def get_meta(self, key: str) -> str | None:
+                assert key == "update_source_filter"
+                return self.value
+
+            def set_meta(self, key: str, value: str) -> None:
+                assert key == "update_source_filter"
+                self.value = value
+
+        database = MemoryDatabase()
+        page = PackagesPage([], database=database)
+        page._filter_combo.setCurrentIndex(page._filter_combo.findData("aur"))
+        assert database.value == "aur"
+
+        restored = PackagesPage([], database=database)
+        assert restored._filter_combo.currentData() == "aur"
+
     def test_renders_updates_and_filters_by_source(self, qapp: QApplication) -> None:
         page = PackagesPage(fake_backends())
         page.set_check_result(make_result(sample_updates()))

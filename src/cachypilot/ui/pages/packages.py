@@ -61,10 +61,12 @@ class PackagesPage(QWidget):
         parent=None,
         *,
         clock: Callable[[], datetime] | None = None,
+        database=None,
     ) -> None:
         super().__init__(parent)
         self._backends = list(backends)
         self._clock = clock or (lambda: datetime.now(UTC))
+        self._database = database
         self._result: UpdateCheckResult | None = None
         self._checking = False
         self._selected_keys: set[tuple[BackendKind, str, str]] = set()
@@ -111,6 +113,10 @@ class PackagesPage(QWidget):
         for kind in BackendKind:
             self._filter_combo.addItem(kind.value.capitalize(), kind.value)
         self._filter_combo.currentIndexChanged.connect(self._render_updates)
+        if self._database is not None:
+            index = self._filter_combo.findData(self._database.get_meta("update_source_filter"))
+            self._filter_combo.setCurrentIndex(max(0, index))
+            self._filter_combo.currentIndexChanged.connect(self._save_source_filter)
         controls.addWidget(self._filter_combo)
 
         self._updates_check_button = QPushButton("Check for Updates", tab)
@@ -161,6 +167,10 @@ class PackagesPage(QWidget):
         layout.addWidget(self._updates_table, 1)
         self._update_selection_controls()
         return tab
+
+    def _save_source_filter(self, _index: int) -> None:
+        if self._database is not None:
+            self._database.set_meta("update_source_filter", self._filter_combo.currentData() or "")
 
     def set_checking(self, checking: bool) -> None:
         self._checking = checking

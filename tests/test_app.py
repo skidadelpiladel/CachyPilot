@@ -29,7 +29,7 @@ def test_main_initialises_database_before_starting_window(monkeypatch: pytest.Mo
             return 0
 
     class FakeWindow:
-        def __init__(self) -> None:
+        def __init__(self, *, database) -> None:
             calls.append("window")
 
         def show(self) -> None:
