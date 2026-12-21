@@ -534,6 +534,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   install/upgrade/launch/removal tests, plus Node/native/lint/format/lock jobs.
 - Added `RELEASE_READINESS.md` separating local archive verification from
   pending CI container results and unsupported AppImage/repository claims.
+- **0.1.0 prerelease preparation:** recorded successful user-reported manual
+  install, launch, functional check, and removal of CI artifact
+  `cachypilot-arch-package` on a CachyOS laptop. This does not establish reboot
+  persistence or exhaustive platform/feature coverage. Added draft release
+  notes and pinned the PKGBUILD source revision.
 - **CI repair:** run `50779122696` failed pytest collection on Ubuntu because
   PySide6 could not load `libEGL.so.1`. The checks job now installs `libegl1`
   before pytest; the Arch package job and its passing package checks are

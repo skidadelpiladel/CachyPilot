@@ -45,8 +45,9 @@ No new Python dependencies are needed for update detection.
 
 `packaging/arch/PKGBUILD` installs the Python package under `/usr/lib/cachypilot`,
 provides `/usr/bin/cachypilot` and a desktop entry, and depends on system Python
-and PySide6. Build with `makepkg -si` from that directory; review the PKGBUILD
-and source branch before building. Uninstall with `sudo pacman -R cachypilot`.
+3.14+ and PySide6. Install `base-devel` and `git`, clone this repository, then
+run `cd packaging/arch && makepkg -si` as a normal user. Review the PKGBUILD
+before building. Uninstall with `sudo pacman -R cachypilot`.
 Removal does not remove per-user XDG configuration, data, or cache. Detection
 tools are optional dependencies. No official repository or AUR package exists,
 and this packaging foundation is not a stable release. No project icon is
@@ -61,7 +62,9 @@ the produced artifact before claiming support. No AppImage has been built.
 See [release readiness](RELEASE_READINESS.md) for verified and outstanding
 packaging checks. The packaging workflow builds in an ephemeral Arch Linux
 container and uploads the package as a workflow artifact; it does not publish
-a release.
+a release. Draft notes for the proposed first prerelease are in
+[RELEASE_NOTES_0.1.0.md](RELEASE_NOTES_0.1.0.md); no GitHub Release or tag has
+been created.
 
 ## Browser demonstration
 

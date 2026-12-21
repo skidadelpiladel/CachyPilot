@@ -10,13 +10,17 @@
 - Local package archive inspection confirmed launcher, desktop entry, license,
   and Python module paths.
 - CI is configured to build the package and test install, upgrade, launch, and
-  removal in an ephemeral Arch Linux container. Those CI checks are not
-  considered passed until a workflow run succeeds.
+  removal in an ephemeral Arch Linux container; workflow run `50779797584`
+  passed both the checks and Arch package jobs.
+- A user manually downloaded that run's package artifact, installed it on a
+  CachyOS laptop, launched the application successfully, confirmed it worked,
+  and removed it afterward.
 
 ## Not verified
 
 - No stable release, official repository package, or AUR package exists.
-- Host installation/removal has not been performed or claimed.
+- The manual laptop test did not cover reboot persistence, every application
+  feature, other hardware, or every supported environment.
 - AppImage is unsupported and no AppImage artifact has been built.
 - Desktop integration has not been tested across other Arch-based systems.
 

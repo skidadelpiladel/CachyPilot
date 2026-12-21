@@ -52,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Pin package source to tested revision
-        run: sed -i "s/#branch=feature-update-detection/#commit=${GITHUB_SHA}/" packaging/arch/PKGBUILD
+        run: sed -i "s/#commit=[0-9a-f]*/#commit=${GITHUB_SHA}/" packaging/arch/PKGBUILD
       - name: Install build and runtime dependencies in disposable container
         run: yes | pacman -Syu git python pyside6 flatpak pacman-contrib
       - name: Prepare unprivileged package builder
