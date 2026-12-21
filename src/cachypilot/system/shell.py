@@ -62,6 +62,7 @@ class SubprocessCommandRunner:
                 list(normalised),
                 capture_output=True,
                 text=True,
+                errors="replace",
                 timeout=timeout,
                 check=False,
                 shell=False,

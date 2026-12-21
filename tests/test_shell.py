@@ -51,6 +51,24 @@ def test_real_runner_reports_failure_without_raising() -> None:
     assert "boom" in result.stderr
 
 
+def test_real_runner_tolerates_non_utf8_output() -> None:
+    result = SubprocessCommandRunner().run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; sys.stdout.buffer.write(b'ok\\xff\\xfe\\n'); "
+                "sys.stderr.buffer.write(b'\\xff')"
+            ),
+        ],
+        timeout=30,
+    )
+    assert result.ok
+    assert result.stdout.startswith("ok")
+    assert "\ufffd" in result.stdout
+    assert "\ufffd" in result.stderr
+
+
 def test_real_runner_raises_for_missing_executable() -> None:
     with pytest.raises(CommandError):
         SubprocessCommandRunner().run(["/nonexistent/cachypilot-binary"])

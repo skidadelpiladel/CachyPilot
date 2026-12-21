@@ -355,3 +355,17 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 321 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate update metadata and backend warnings`.
+
+### Completed follow-up: decode malformed command output without crashing
+- **Bug:** `SubprocessCommandRunner` used `subprocess.run(..., text=True)` with
+  strict decoding. Non-UTF-8 bytes in external command stdout/stderr raised an
+  uncaught `UnicodeDecodeError` instead of returning captured output or a typed
+  `CommandError`, breaking backend failure isolation.
+- **Fix:** pass `errors="replace"` when capturing command text so invalid bytes
+  become replacement characters while preserving usable output.
+- **Regression tests:** a subprocess writing invalid bytes to both stdout and
+  stderr completes successfully with replacement characters in the captured
+  output.
+- **Verification:** `uv run pytest -q` → 322 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: decode malformed command output without crashing`.
