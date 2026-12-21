@@ -309,3 +309,18 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 317 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: clear stale dashboard state after check failure`.
+
+### Completed follow-up: isolate malformed installed-package backend results
+- **Bug:** `InstalledPackagesWorker` passed `backend.list_installed()` items
+  straight into the result tuple. A malformed backend returning non-`Package`
+  items could raise inside the GUI result slot (`package.backend`), leaking an
+  uncaught UI exception and displaying partial/malformed data.
+- **Fix:** validate that installed package queries return a list of `Package`
+  objects, stage each backend's results, and record malformed output as a
+  per-backend problem without adding partial items from that backend.
+- **Regression tests:** a pacman backend returning one valid package plus a
+  string is isolated; the healthy Flatpak backend's package renders and the
+  summary explains the malformed result.
+- **Verification:** `uv run pytest -q` → 318 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate installed package backend results`.

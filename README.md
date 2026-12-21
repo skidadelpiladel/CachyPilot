@@ -531,6 +531,7 @@ tests/
   detection labels sources explicitly (`pacman`, `aur`, `flatpak`).
 - **Partial failure is normal.** One missing tool or broken backend produces a
   per-source error while other results remain usable; malformed backend update
-  lists/items are recorded as per-source failures instead of aborting the check.
+  lists/items and installed-package results are recorded as per-backend
+  failures instead of aborting the check or crashing the UI.
 - **SQLite is deliberately tiny.** One `meta` table and forward-only
   migrations, not yet wired into startup.

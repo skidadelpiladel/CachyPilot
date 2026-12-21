@@ -6,6 +6,7 @@ from PySide6.QtCore import QThread, Signal
 
 from ..backends.base import BackendStatus, Capability
 from ..core.errors import BackendError, UpdateCheckInProgressError
+from ..core.models import Package
 from ..updates.manager import UpdateManager
 
 
@@ -74,7 +75,19 @@ class InstalledPackagesWorker(QThread):
                 try:
                     if not backend.is_available() or not backend.supports(Capability.QUERY):
                         continue
-                    packages.extend(backend.list_installed())
+                    found = backend.list_installed()
+                    if not isinstance(found, list):
+                        raise TypeError(
+                            f"backend returned {type(found).__name__}, expected a list of Packages"
+                        )
+                    staged: list[Package] = []
+                    for package in found:
+                        if not isinstance(package, Package):
+                            raise TypeError(
+                                f"backend returned a non-Package item ({type(package).__name__})"
+                            )
+                        staged.append(package)
+                    packages.extend(staged)
                 except BackendError as exc:
                     problems.append(str(exc))
                 except Exception as exc:  # keep other backends usable

@@ -391,6 +391,36 @@ class TestPackagesUpdatesTab:
         assert page._table.rowCount() == 1
         assert "unexpected backend error: backend bug" in page._summary.text()
 
+    def test_installed_packages_malformed_backend_result_is_isolated(
+        self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        runner = FakeRunner()
+        runner.add(
+            ["/usr/bin/flatpak", "list", "--app", "--columns=application,version"],
+            stdout="org.gimp.GIMP\t2.10.38\n",
+        )
+        pacman_backend = PacmanBackend(runner=runner, which=make_which(["pacman"]))
+        flatpak_backend = FlatpakBackend(runner=runner, which=make_which(["flatpak"]))
+
+        monkeypatch.setattr(
+            pacman_backend,
+            "list_installed",
+            lambda: [Package("bash", "5.3.2-1", BackendKind.PACMAN), "not-a-package"],
+        )
+        page = PackagesPage([pacman_backend, flatpak_backend])
+
+        page.refresh()
+
+        wait_until(
+            qapp,
+            lambda: page._table.rowCount() == 1 and page._installed_worker is None,
+        )
+        assert page._table.rowCount() == 1
+        assert page._table.item(0, 1).text() == "org.gimp.GIMP"
+        summary = page._summary.text()
+        assert "1 package(s)" in summary
+        assert "non-Package" in summary
+
     def test_installed_refresh_runs_off_ui_thread_and_ignores_duplicates(
         self, qapp: QApplication
     ) -> None:
