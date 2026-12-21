@@ -106,8 +106,21 @@ class UpdateManager:
 
             for backend in self._backends:
                 backend_started = time.monotonic()
+                new_entries: dict[tuple[BackendKind, str, str], Update] = {}
                 try:
                     found = backend.list_updates()
+                    if not isinstance(found, list):
+                        raise TypeError(
+                            f"backend returned {type(found).__name__}, expected a list of Updates"
+                        )
+                    for update in found:
+                        if not isinstance(update, Update):
+                            raise TypeError(
+                                f"backend returned a non-Update item ({type(update).__name__})"
+                            )
+                        if update.key in collected or update.key in new_entries:
+                            continue
+                        new_entries[update.key] = update
                 except BackendError as exc:
                     statuses.append(
                         BackendCheckStatus(
@@ -131,12 +144,8 @@ class UpdateManager:
                     )
                     continue
 
-                accepted = 0
-                for update in found:
-                    if update.key in collected:
-                        continue
-                    collected[update.key] = update
-                    accepted += 1
+                collected.update(new_entries)
+                accepted = len(new_entries)
                 statuses.append(
                     BackendCheckStatus(
                         kind=backend.kind,

@@ -526,6 +526,7 @@ tests/
   packages and the AUR backend reports foreign (`-Qm`) packages; update
   detection labels sources explicitly (`pacman`, `aur`, `flatpak`).
 - **Partial failure is normal.** One missing tool or broken backend produces a
-  per-source error while other results remain usable.
+  per-source error while other results remain usable; malformed backend update
+  lists/items are recorded as per-source failures instead of aborting the check.
 - **SQLite is deliberately tiny.** One `meta` table and forward-only
   migrations, not yet wired into startup.

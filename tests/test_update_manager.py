@@ -158,6 +158,36 @@ def test_base_backend_unavailable_errors_are_isolated() -> None:
     assert status is not None and not status.ok
 
 
+def test_malformed_backend_update_list_is_isolated() -> None:
+    class NonListBackend(StubBackend):
+        def list_updates(self):
+            return None
+
+    class MixedItemsBackend(StubBackend):
+        def list_updates(self):
+            return [update("bash", BackendKind.PACMAN), "not-an-update"]
+
+    backends = [
+        NonListBackend(BackendKind.PACMAN, [update("bash", BackendKind.PACMAN)]),
+        MixedItemsBackend(BackendKind.AUR, []),
+        StubBackend(BackendKind.FLATPAK, [update("org.gimp.GIMP", BackendKind.FLATPAK)]),
+    ]
+
+    result = UpdateManager(backends).check_updates()
+
+    # Malformed backends fail individually and contribute nothing; the healthy
+    # backend's updates are still returned.
+    assert [item.name for item in result.updates] == ["org.gimp.GIMP"]
+    pacman_status = result.status_for(BackendKind.PACMAN)
+    aur_status = result.status_for(BackendKind.AUR)
+    assert pacman_status is not None and not pacman_status.ok
+    assert "expected a list" in (pacman_status.error or "")
+    assert aur_status is not None and not aur_status.ok
+    assert "non-Update" in (aur_status.error or "")
+    flatpak_status = result.status_for(BackendKind.FLATPAK)
+    assert flatpak_status is not None and flatpak_status.ok
+
+
 def test_duplicate_updates_are_removed() -> None:
     duplicate = update("bash", BackendKind.PACMAN)
     backend = StubBackend(

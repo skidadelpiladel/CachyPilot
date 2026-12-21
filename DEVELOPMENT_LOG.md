@@ -225,3 +225,19 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 299 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: guard UI background workers before thread start`.
+
+### Completed follow-up: isolate malformed backend update results
+- **Bug:** `UpdateManager.check_updates` isolated exceptions raised by
+  `backend.list_updates()` but processed the returned list outside the guard.
+  A backend returning `None`, a non-iterable, or a list containing non-`Update`
+  items aborted the entire check and discarded other backends' results; partial
+  items from a malformed backend could also be committed before failure.
+- **Fix:** validate that results are lists of `Update` objects and stage each
+  backend's deduplicated entries before committing them. Malformed output is
+  recorded as a per-source failure while healthy backends still contribute.
+- **Regression tests:** non-list return and mixed non-Update items both fail
+  individually without discarding the healthy backend's updates or emitting
+  partial malformed entries.
+- **Verification:** `uv run pytest -q` → 300 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: isolate malformed backend update results`.
