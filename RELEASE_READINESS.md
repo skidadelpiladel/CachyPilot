@@ -2,16 +2,18 @@
 
 ## 0.1.1 draft status
 
-- Version metadata is being advanced from 0.1.0 to 0.1.1 to include the
+- Version metadata is advanced from 0.1.0 to 0.1.1 to include the
   Update Check History lifecycle integration.
-- The 0.1.1 package is not published yet. PKGBUILD source is pinned to the
-  versioned application commit; the final CI result is pending.
-- The first candidate workflow run passed checks and package build/archive
-  inspection, but its upgrade test failed because the Arch container lacked
-  Git before checkout. A second run passed checks and archive inspection but
-  failed when root Git rejected the builder-owned checkout. The old PKGBUILD
-  lookup now runs as the builder; the next workflow result must pass before
-  release readiness is confirmed.
+- PKGBUILD source is pinned to the versioned application commit
+  `bd73af73b6828294091296259ec979003671e1ea`.
+- Workflow run `50816112140` passed both the checks and Arch package jobs. It
+  built/inspected the 0.1.1 package, upgraded from 0.1.0, launched it as a
+  normal user, and verified XDG history survives package removal. Artifact
+  `cachypilot-arch-package` is available from that run.
+- The 0.1.1 package is not published as a GitHub Release; no 0.1.1 release or
+  tag was created.
+- No manual 0.1.1 hardware test has been reported. The prior laptop result
+  only covers the 0.1.0 artifact.
 - The package is for Arch Linux/CachyOS only; it is not a universal Linux
   binary. The landing-page download link leads to GitHub Releases, where the
   package becomes available only after a release is published.

@@ -562,13 +562,15 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Updated the Arch workflow to inspect the installed module, stylesheet,
   desktop entry, and license, and to exercise an upgrade from the 0.1.0
   package. PKGBUILD source is pinned to the 0.1.1 application source commit
-  `bd73af73b6828294091296259ec979003671e1ea`. CI verification for the 0.1.1
-  candidate is pending.
+  `bd73af73b6828294091296259ec979003671e1ea`.
 - First 0.1.1 workflow run `50815402629` passed the checks job and package
   build/archive inspection, but the Arch lifecycle step failed because the
   container checkout had fallen back to an archive without Git history. The
   workflow now installs Git before full-history checkout. Follow-up run
   `50815794276` passed checks and package build/archive inspection, then failed
   when root Git rejected the builder-owned checkout as dubious ownership. The
-  previous PKGBUILD lookup now runs as the unprivileged builder; confirmation
-  is pending.
+  previous PKGBUILD lookup now runs as the unprivileged builder.
+- Follow-up workflow run `50816112140` passed both jobs. The Arch job built and
+  inspected the 0.1.1 package, upgraded from the 0.1.0 package, launched as an
+  unprivileged user, confirmed XDG history creation and preservation on
+  removal, and uploaded the `cachypilot-arch-package` artifact.

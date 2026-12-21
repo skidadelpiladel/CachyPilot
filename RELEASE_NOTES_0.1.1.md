@@ -49,8 +49,14 @@ are optional. The application itself requires Python 3.14+ and system PySide6.
 
 ## Verification
 
-The 0.1.1 CI build, package lifecycle checks, and test suite must pass before
-these draft notes are used for publication. The prior 0.1.0 CI artifact was
-reported by the user to install and launch successfully on one CachyOS laptop;
-that test does not establish 0.1.1 behavior, reboot persistence, or coverage
-across other hardware and distributions.
+CI run [50816112140](https://github.com/skidadelpiladel/CachyPilot/actions/runs/50816112140)
+passed both jobs. Its Arch job built and inspected the 0.1.1 archive, upgraded
+from 0.1.0, launched the application as an unprivileged user, and confirmed
+the XDG database remained after package removal. It uploaded the
+`cachypilot-arch-package` artifact. The local Node test (1 test), pytest suite
+(369 tests), Ruff, format, lock, and diff checks also passed.
+
+The prior 0.1.0 CI artifact was reported by the user to install and launch
+successfully on one CachyOS laptop. The 0.1.1 package has not been reported as
+tested on real hardware; CI does not establish behavior across all hardware,
+desktop environments, or Arch-based distributions.
