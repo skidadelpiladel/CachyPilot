@@ -504,3 +504,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Documented local serving with Python's standard-library HTTP server. The
   demo does not inspect a visitor's device, execute package operations, or
   connect to the native application. Added a Node built-in sample-data test.
+
+### GitHub Pages deployment preparation
+- Added a least-privilege GitHub Actions workflow to publish `web/` to Pages
+  from `feature/update-detection`, plus manual setup and expected project URL
+  documentation. Pages activation and public deployment remain unverified.

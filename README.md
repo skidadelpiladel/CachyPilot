@@ -51,6 +51,12 @@ native PySide6 application. The dashboard's check button only replays the
 sample snapshot; Packages, Review, and History are labelled placeholders.
 The sample-data test can be run with `node --test web/sample-data.test.js`.
 
+GitHub Actions publishes `web/` to GitHub Pages when changes are pushed to
+`feature/update-detection`. Enable it manually under **Settings → Pages → Build
+and deployment → Source → GitHub Actions**. The expected project-site URL is
+`https://skidadelpiladel.github.io/CachyPilot/`; deployment is not confirmed
+until the workflow succeeds and that URL loads.
+
 ## How update detection works
 
 Clicking **Check for Updates** (Dashboard or Packages page) runs one check in a

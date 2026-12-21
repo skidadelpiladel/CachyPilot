@@ -164,6 +164,17 @@ Compliance is never claimed without evidence.
 
 ---
 
+## Web demonstration hosting
+
+The browser demonstration is a separate static site under `web/`. A GitHub
+Actions workflow deploys that directory to GitHub Pages on pushes to
+`feature/update-detection`; no backend or system package commands are used.
+GitHub Pages must be enabled manually with **Settings → Pages → Build and
+deployment → Source → GitHub Actions**. The expected URL is
+`https://skidadelpiladel.github.io/CachyPilot/`; do not claim deployment until
+the workflow succeeds and the URL is reachable. This site does not distribute
+or replace the native desktop application.
+
 ## Human actions needed before submission
 
 1. Confirm age eligibility and personal-project status.
