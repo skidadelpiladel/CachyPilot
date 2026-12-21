@@ -673,6 +673,28 @@ class TestMainWindowUpdateChecks:
         assert window._packages._updates_check_button.isEnabled()
         window.close()
 
+    def test_malformed_manager_result_is_presented_as_failure(self, qapp: QApplication) -> None:
+        class MalformedManager:
+            is_checking = False
+
+            def check_updates(self):
+                return object()
+
+        window = MainWindow(backends=[], update_manager=MalformedManager())
+        try:
+            window.request_update_check()
+            wait_until(
+                qapp,
+                lambda: not window._check_in_progress and window._update_worker is None,
+            )
+            assert "Update check failed" in window.statusBar().currentMessage()
+            assert "expected UpdateCheckResult" in window.statusBar().currentMessage()
+            assert not window._dashboard._update_error_label.isHidden()
+            assert window._dashboard._check_button.isEnabled()
+            assert window._packages._updates_check_button.isEnabled()
+        finally:
+            window.close()
+
     def test_request_while_old_worker_is_finishing_is_rejected(self, qapp: QApplication) -> None:
         manager = UpdateManager([])
         window = MainWindow(backends=[], update_manager=manager)

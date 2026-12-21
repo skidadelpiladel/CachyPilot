@@ -7,7 +7,7 @@ from PySide6.QtCore import QThread, Signal
 from ..backends.base import BackendStatus, Capability
 from ..core.errors import BackendError, UpdateCheckInProgressError
 from ..core.models import BackendKind, Package
-from ..updates.manager import UpdateManager
+from ..updates.manager import UpdateCheckResult, UpdateManager
 
 
 def _validate_installed_package(backend_kind: BackendKind, package: object) -> Package:
@@ -63,6 +63,10 @@ class UpdateCheckWorker(QThread):
     def run(self) -> None:
         try:
             result = self._manager.check_updates()
+            if not isinstance(result, UpdateCheckResult):
+                raise TypeError(
+                    f"update manager returned {type(result).__name__}, expected UpdateCheckResult"
+                )
         except UpdateCheckInProgressError as exc:
             self.failed.emit(str(exc))
         except Exception as exc:  # never let a worker crash the application

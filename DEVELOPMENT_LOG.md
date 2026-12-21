@@ -437,3 +437,17 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 336 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate plan and request structure`.
+
+### Completed follow-up: validate update manager results in UI worker
+- **Bug:** `UpdateCheckWorker` emitted whatever `UpdateManager.check_updates()`
+  returned. An injected/malformed manager result (not `UpdateCheckResult`) was
+  delivered to `MainWindow`/dashboard slots and could crash UI signal handling
+  instead of showing a failed check.
+- **Fix:** validate the returned object is an `UpdateCheckResult`; otherwise
+  emit the existing failure path with a clear error.
+- **Regression tests:** a manager returning `object()` causes the window to
+  present an update-check failure, restore buttons and hide no error state,
+  without crashing.
+- **Verification:** `uv run pytest -q` → 337 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate update manager results in UI worker`.
