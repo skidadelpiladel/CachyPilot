@@ -1,0 +1,40 @@
+# Maintainer: CachyPilot contributors
+pkgname=cachypilot
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Read-only update overview for CachyOS and Arch Linux'
+arch=('any')
+url='https://github.com/skidadelpiladel/CachyPilot'
+license=('MIT')
+depends=('python>=3.14' 'pyside6')
+optdepends=('pacman-contrib: Pacman update detection'
+            'paru: AUR update detection'
+            'yay: AUR update detection'
+            'flatpak: Flatpak update detection')
+source=("cachypilot::git+https://github.com/skidadelpiladel/CachyPilot.git#branch=feature/update-detection")
+sha256sums=('SKIP')
+
+package() {
+  install -dm755 "$pkgdir/usr/lib/cachypilot" "$pkgdir/usr/bin" \
+    "$pkgdir/usr/share/applications"
+  cp -a "$srcdir/cachypilot/src/cachypilot" "$pkgdir/usr/lib/cachypilot/"
+  install -Dm644 "$srcdir/cachypilot/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  cat > "$pkgdir/usr/share/applications/cachypilot.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=CachyPilot
+Comment=Review available system updates
+Exec=cachypilot
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true
+EOF
+  cat > "$pkgdir/usr/bin/cachypilot" <<'EOF'
+#!/usr/bin/env python
+import sys
+sys.path.insert(0, "/usr/lib/cachypilot")
+from cachypilot.app import main
+raise SystemExit(main())
+EOF
+  chmod 755 "$pkgdir/usr/bin/cachypilot"
+}

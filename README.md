@@ -41,6 +41,24 @@ Runtime tools (only the ones you want to check):
 
 No new Python dependencies are needed for update detection.
 
+## Arch package (pre-release foundation)
+
+`packaging/arch/PKGBUILD` installs the Python package under `/usr/lib/cachypilot`,
+provides `/usr/bin/cachypilot` and a desktop entry, and depends on system Python
+and PySide6. Build with `makepkg -si` from that directory; review the PKGBUILD
+and source branch before building. Uninstall with `sudo pacman -R cachypilot`.
+Removal does not remove per-user XDG configuration, data, or cache. Detection
+tools are optional dependencies. No official repository or AUR package exists,
+and this packaging foundation is not a stable release. No project icon is
+available yet.
+
+AppImage is not supported yet. PySide6 requires Qt libraries and platform
+plugins (including the xcb/Wayland integration selected at runtime); those
+must be bundled and tested across supported distributions. A future build
+should use linuxdeploy with its Qt plugin in a pinned, reproducible Linux build
+environment, verify plugin loading and host-library compatibility, and test
+the produced artifact before claiming support. No AppImage has been built.
+
 ## Browser demonstration
 
 The static landing page in `web/` introduces the native app and links to the

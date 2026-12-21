@@ -516,3 +516,10 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   sections. Download links point to the GitHub Releases page; copy states that
   no stable binary is documented. Browser code does not access the visitor's
   system.
+
+### Native packaging foundation
+- Added an Arch PKGBUILD using system Python/PySide6, an executable wrapper,
+  desktop entry, and optional detection tools. No icon or AppImage artifact is
+  available. Packaging remains a pre-release foundation and is not published.
+- Documented AppImage Qt plugin requirements and the need for a pinned build
+  and cross-distribution artifact testing before claiming support.

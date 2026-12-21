@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CachyPilot
+Comment=Review available system updates
+Exec=cachypilot
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

@@ -39,6 +39,9 @@ Architecture:
 - `web/`: separate static browser demonstration. Keep sample data isolated
   from presentation code, preserve static-host compatibility, and never add
   system command or filesystem access to browser code.
+- `packaging/arch/`: distribution packaging. Use system Python and PySide6,
+  keep user XDG data outside package-owned paths, and do not claim AppImage or
+  repository availability without a built and tested artifact.
 
 ## Coding conventions
 
