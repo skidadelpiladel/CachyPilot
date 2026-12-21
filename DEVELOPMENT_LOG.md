@@ -577,5 +577,9 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - GitHub release metadata confirms the published 0.1.0 prerelease asset is
   `cachypilot-0.1.0-0-any.pkg.tar.zst`. The landing page and README now
   distinguish that available prior prerelease from unpublished 0.1.1; the
-  Arch workflow now upgrades from the exact 0.1.0 package revision. A rerun is
-  pending for this final workflow change.
+  Arch workflow now upgrades from the exact 0.1.0 package revision.
+- Final workflow run `50817168742` passed both jobs and uploaded one
+  `cachypilot-arch-package` artifact containing the 0.1.1 package. It tested
+  upgrade from the published 0.1.0-0 package, launch as a normal user, and
+  XDG history persistence through removal. The matching Pages build
+  `50817168484` also passed.

@@ -49,15 +49,14 @@ are optional. The application itself requires Python 3.14+ and system PySide6.
 
 ## Verification
 
-CI run [50816112140](https://github.com/skidadelpiladel/CachyPilot/actions/runs/50816112140)
+CI run [50817168742](https://github.com/skidadelpiladel/CachyPilot/actions/runs/50817168742)
 passed both jobs. Its Arch job built and inspected the 0.1.1 archive, upgraded
-from a 0.1.0 package, launched the application as an unprivileged user, and
-confirmed the XDG database remained after package removal. It uploaded the
-`cachypilot-arch-package` artifact. GitHub's published v0.1.0 asset is
-`cachypilot-0.1.0-0-any.pkg.tar.zst`; the workflow now uses that exact package
-revision, and the updated workflow rerun is pending. Local Node (1 test),
-pytest (369 tests), Ruff, format, lock, and diff checks passed before this
-final workflow adjustment.
+from the published `cachypilot-0.1.0-0-any.pkg.tar.zst`, launched the
+application as an unprivileged user, and confirmed the XDG database remained
+after package removal. It uploaded one `cachypilot-arch-package` artifact.
+The matching GitHub Pages build `50817168484` passed. Local Node (1 test),
+pytest (369 tests), Ruff, format, lock, YAML/shell syntax, and diff checks also
+passed.
 
 The prior 0.1.0 CI artifact was reported by the user to install and launch
 successfully on one CachyOS laptop. The 0.1.1 package has not been reported as
