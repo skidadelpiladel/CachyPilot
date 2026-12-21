@@ -523,3 +523,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   available. Packaging remains a pre-release foundation and is not published.
 - Documented AppImage Qt plugin requirements and the need for a pinned build
   and cross-distribution artifact testing before claiming support.
+- **Verification:** `makepkg --printsrcinfo` passed; `makepkg -f --noconfirm`
+  built `cachypilot-0.1.0-1-any.pkg.tar.zst`; archive inspection confirmed the
+  launcher, modules, license and desktop entry. Installation/removal was not
+  run because no isolated pacman root is available. Node test 1 passed; native
+  pytest 363 passed; Ruff, formatting, lock check and diff check passed.
