@@ -109,7 +109,8 @@ class MainWindow(QMainWindow):
 
     def request_update_check(self) -> None:
         """Start one background update check. Ignored while a check is running."""
-        if self._check_in_progress or self._update_manager.is_checking:
+        worker_busy = self._update_worker is not None and self._update_worker.isRunning()
+        if self._check_in_progress or worker_busy or self._update_manager.is_checking:
             self.statusBar().showMessage("An update check is already running.", 4000)
             return
 
@@ -150,11 +151,13 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Update check failed: {message}")
 
     def _on_update_worker_finished(self) -> None:
-        worker = self._update_worker
-        self._update_worker = None
-        if worker is not None:
-            worker.deleteLater()
-        if self._close_when_done:
+        worker = self.sender()
+        if not isinstance(worker, UpdateCheckWorker):
+            return
+        if worker is self._update_worker:
+            self._update_worker = None
+        worker.deleteLater()
+        if self._close_when_done and self._update_worker is None:
             self._close_when_done = False
             self.close()
 

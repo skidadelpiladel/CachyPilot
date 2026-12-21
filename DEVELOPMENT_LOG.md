@@ -124,3 +124,16 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 290 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: reject future update results during transaction planning`.
+
+### Completed follow-up: MainWindow update-worker finish race
+- **Bug:** result/failure handlers re-enabled checking before the old
+  `UpdateCheckWorker` emitted `finished`. A fast second click could replace
+  `_update_worker`; the old worker's `finished` slot then deleted/cleared the
+  new worker while it was running.
+- **Fix:** `request_update_check` also refuses while an existing worker thread is
+  still running; `_on_update_worker_finished` uses `sender()` and only clears
+  `_update_worker` when the finishing worker is the current one.
+- **Regression tests:** busy old worker rejection; stale worker `finished`
+  signal does not clear a newer worker.
+- **Verification:** focused UI tests 16 passed; Ruff check/format clean.
+- **Commit:** `fix: guard against stale update worker cleanup`.

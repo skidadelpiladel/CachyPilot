@@ -18,6 +18,7 @@ from cachypilot.core.models import BackendKind, Package, Update
 from cachypilot.ui.main_window import MainWindow
 from cachypilot.ui.pages.dashboard import DashboardPage
 from cachypilot.ui.pages.packages import PackagesPage
+from cachypilot.ui.workers import UpdateCheckWorker
 from cachypilot.updates import BackendCheckStatus, UpdateCheckResult, UpdateManager
 from fakes import FakeRunner, make_which
 
@@ -350,4 +351,36 @@ class TestMainWindowUpdateChecks:
         assert "backend manager exploded" in window._packages._updates_errors.text()
         assert window._dashboard._check_button.isEnabled()
         assert window._packages._updates_check_button.isEnabled()
+        window.close()
+
+    def test_request_while_old_worker_is_finishing_is_rejected(self, qapp: QApplication) -> None:
+        manager = UpdateManager([])
+        window = MainWindow(backends=[], update_manager=manager)
+
+        class FinishingWorker:
+            def isRunning(self) -> bool:
+                return True
+
+        window._update_worker = FinishingWorker()  # type: ignore[assignment]
+        window.request_update_check()
+
+        assert "already running" in window.statusBar().currentMessage()
+        assert isinstance(window._update_worker, FinishingWorker)
+        window.close()
+
+    def test_stale_worker_finished_signal_does_not_clear_new_worker(
+        self, qapp: QApplication
+    ) -> None:
+        manager = UpdateManager([])
+        window = MainWindow(backends=[], update_manager=manager)
+        old_worker = UpdateCheckWorker(manager, window)
+        old_worker.finished.connect(window._on_update_worker_finished)
+        new_worker = UpdateCheckWorker(manager, window)
+        window._update_worker = new_worker
+
+        old_worker.finished.emit()
+
+        assert window._update_worker is new_worker
+        window._update_worker = None
+        new_worker.deleteLater()
         window.close()
