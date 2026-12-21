@@ -9,6 +9,7 @@ Design rules:
 
 from __future__ import annotations
 
+import re
 import shutil
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
@@ -20,9 +21,17 @@ from ..core.errors import (
     BackendMutationNotSupported,
     BackendQueryError,
     BackendUnavailableError,
+    UpdateCheckError,
 )
-from ..core.models import BackendKind, Package
+from ..core.models import BackendKind, Package, Update
 from ..system.shell import CommandResult, CommandRunner, SubprocessCommandRunner
+
+_ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def strip_ansi(text: str) -> str:
+    """Remove terminal color sequences from captured command output."""
+    return _ANSI_ESCAPE_RE.sub("", text)
 
 
 class Capability(Enum):
@@ -76,6 +85,15 @@ class PackageBackend(ABC):
     ) -> None:
         self._runner = runner or SubprocessCommandRunner()
         self._which = which
+        self._last_warnings: tuple[str, ...] = ()
+
+    @property
+    def last_warnings(self) -> tuple[str, ...]:
+        """Non-fatal warnings produced by the most recent update check."""
+        return self._last_warnings
+
+    def _set_last_warnings(self, warnings: Sequence[str]) -> None:
+        self._last_warnings = tuple(warnings)
 
     @property
     def executable_name(self) -> str:
@@ -149,6 +167,16 @@ class PackageBackend(ABC):
             message = result.stderr.strip() or result.stdout.strip() or "unknown error"
             raise BackendQueryError(f"{self.kind.value} query failed: {message}")
         return result
+
+    def list_updates(self) -> list[Update]:
+        """Return available updates using read-only detection commands.
+
+        Backends that implement update detection must never install, upgrade,
+        remove, or bypass signature verification. Non-fatal partial-check
+        warnings are exposed through :attr:`last_warnings`.
+        """
+        self._set_last_warnings(())
+        raise UpdateCheckError(f"{self.kind.value} backend does not support update detection")
 
     # Mutating operations are deliberately not implemented.
 

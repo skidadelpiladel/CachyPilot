@@ -1,0 +1,302 @@
+"""Offscreen Qt tests for update checking UI states and background workers."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from cachypilot.backends import discover_backends
+from cachypilot.backends.base import PackageBackend
+from cachypilot.core.models import BackendKind, Package, Update
+from cachypilot.ui.main_window import MainWindow
+from cachypilot.ui.pages.dashboard import DashboardPage
+from cachypilot.ui.pages.packages import PackagesPage
+from cachypilot.updates import BackendCheckStatus, UpdateCheckResult, UpdateManager
+from fakes import FakeRunner, make_which
+
+
+@pytest.fixture(scope="module")
+def qapp() -> QApplication:
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication(["pytest"])
+    return app
+
+
+def make_result(
+    updates: list[Update] | None = None,
+    *,
+    failed: dict[BackendKind, str] | None = None,
+    duration: float = 1.25,
+) -> UpdateCheckResult:
+    updates = list(updates or [])
+    failed = dict(failed or {})
+    statuses: list[BackendCheckStatus] = []
+    for kind in BackendKind:
+        if kind in failed:
+            statuses.append(
+                BackendCheckStatus(
+                    kind=kind,
+                    ok=False,
+                    update_count=0,
+                    error=failed[kind],
+                    duration_seconds=0.1,
+                )
+            )
+        else:
+            statuses.append(
+                BackendCheckStatus(
+                    kind=kind,
+                    ok=True,
+                    update_count=sum(1 for item in updates if item.source is kind),
+                    duration_seconds=0.2,
+                )
+            )
+    started = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
+    return UpdateCheckResult(
+        updates=tuple(updates),
+        statuses=tuple(statuses),
+        started_at=started,
+        finished_at=started + timedelta(seconds=duration),
+    )
+
+
+def sample_updates() -> list[Update]:
+    return [
+        Update("bash", "bash", "5.3.1-1", "5.3.2-1", BackendKind.PACMAN),
+        Update("spotify", "spotify", "1.2.63-1", "1.2.64-1", BackendKind.AUR, "AUR"),
+        Update(
+            "org.gimp.GIMP",
+            "GIMP",
+            "2.10.38",
+            "2.10.40",
+            BackendKind.FLATPAK,
+            "flathub",
+        ),
+    ]
+
+
+def fake_backends():
+    return discover_backends(
+        runner=FakeRunner(),
+        which=make_which(["pacman", "yay", "flatpak"]),
+    )
+
+
+def wait_until(app: QApplication, predicate: Callable[[], bool], timeout: float = 5.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        app.processEvents()
+        if predicate():
+            return
+        time.sleep(0.005)
+    raise AssertionError("condition was not met before timeout")
+
+
+class BlockingBackend(PackageBackend):
+    """Backend that records calls and blocks until released."""
+
+    _default_executable = "stub"
+
+    def __init__(self, kind: BackendKind, release: object) -> None:
+        super().__init__(runner=FakeRunner(), which=lambda _name: None)
+        self.kind = kind
+        self._release = release
+        self.calls = 0
+
+    def list_installed(self) -> list[Package]:
+        return []
+
+    def list_updates(self) -> list[Update]:
+        self.calls += 1
+        self._release.wait(timeout=5.0)
+        return [
+            Update("bash", "bash", "5.3.1-1", "5.3.2-1", BackendKind.PACMAN),
+            Update("vlc", "vlc", "3.0.20-1", "3.0.21-1", BackendKind.PACMAN),
+        ]
+
+
+class FailingManager:
+    is_checking = False
+
+    def check_updates(self) -> UpdateCheckResult:
+        raise RuntimeError("backend manager exploded")
+
+
+class TestDashboardUpdates:
+    def test_checking_state_disables_button(self, qapp: QApplication) -> None:
+        page = DashboardPage(fake_backends())
+        assert page._check_button.isEnabled()
+        assert page._total_updates_label.text() == "Updates not checked yet"
+
+        page.set_checking(True)
+        assert not page._check_button.isEnabled()
+        assert page._total_updates_label.text() == "Checking for updates\u2026"
+
+        page.set_checking(False)
+        assert page._check_button.isEnabled()
+        assert page._total_updates_label.text() == "Updates not checked yet"
+
+    def test_displays_counts_errors_and_timestamp(self, qapp: QApplication) -> None:
+        page = DashboardPage(fake_backends())
+        result = make_result(
+            sample_updates(),
+            failed={BackendKind.FLATPAK: "flatpak is not installed"},
+        )
+
+        page.set_check_result(result)
+
+        assert page._total_updates_label.text() == "3 update(s) available"
+        assert page._count_labels[BackendKind.PACMAN].text() == "pacman: 1 update(s)"
+        assert page._count_labels[BackendKind.AUR].text() == "aur: 1 update(s)"
+        flatpak_text = page._count_labels[BackendKind.FLATPAK].text()
+        assert "check failed" in flatpak_text
+        assert "flatpak is not installed" in flatpak_text
+        assert "Last check:" in page._last_check_label.text()
+        assert "1.2 s" in page._last_check_label.text()
+        source_text = page._source_labels[BackendKind.FLATPAK].text()
+        assert "flatpak is not installed" in source_text
+        assert "1 update(s)" in page._source_labels[BackendKind.PACMAN].text()
+
+    def test_no_updates_state(self, qapp: QApplication) -> None:
+        page = DashboardPage(fake_backends())
+        page.set_check_result(make_result([]))
+        assert page._total_updates_label.text() == "No updates available"
+        assert page._count_labels[BackendKind.PACMAN].text() == "pacman: 0 update(s)"
+
+    def test_check_error_is_shown(self, qapp: QApplication) -> None:
+        page = DashboardPage(fake_backends())
+        assert page._update_error_label.isHidden()
+        page.set_check_error("Update check failed: boom")
+        assert not page._update_error_label.isHidden()
+        assert "boom" in page._update_error_label.text()
+        assert page._total_updates_label.text() == "Update check failed"
+
+    def test_check_button_emits_signal(self, qapp: QApplication) -> None:
+        page = DashboardPage(fake_backends())
+        emitted: list[bool] = []
+        page.check_requested.connect(lambda: emitted.append(True))
+        page._check_button.click()
+        assert emitted == [True]
+
+
+class TestPackagesUpdatesTab:
+    def test_renders_updates_and_filters_by_source(self, qapp: QApplication) -> None:
+        page = PackagesPage(fake_backends())
+        page.set_check_result(make_result(sample_updates()))
+
+        assert page._updates_table.rowCount() == 3
+        assert page._updates_table.item(0, 0).text() == "pacman"
+        assert page._updates_table.item(0, 1).text() == "bash"
+        assert page._updates_table.item(0, 2).text() == "5.3.1-1"
+        assert page._updates_table.item(0, 3).text() == "5.3.2-1"
+        assert page._updates_status.text() == "3 update(s) available."
+
+        aur_index = page._filter_combo.findData("aur")
+        page._filter_combo.setCurrentIndex(aur_index)
+        assert page._updates_table.rowCount() == 1
+        assert page._updates_table.item(0, 1).text() == "spotify"
+        assert page._updates_status.text() == "Showing 1 of 3 update(s)."
+
+        flatpak_index = page._filter_combo.findData("flatpak")
+        page._filter_combo.setCurrentIndex(flatpak_index)
+        assert page._updates_table.rowCount() == 1
+        assert page._updates_table.item(0, 4).text() == "flathub"
+
+    def test_no_updates_message(self, qapp: QApplication) -> None:
+        page = PackagesPage(fake_backends())
+        page.set_check_result(make_result([]))
+        assert page._updates_table.rowCount() == 0
+        assert "All packages are up to date" in page._updates_status.text()
+
+    def test_partial_failures_are_presented_with_results(self, qapp: QApplication) -> None:
+        page = PackagesPage(fake_backends())
+        page.set_check_result(
+            make_result(
+                sample_updates(),
+                failed={BackendKind.FLATPAK: "flatpak remote-ls failed"},
+            )
+        )
+        assert page._updates_table.rowCount() == 3
+        assert not page._updates_errors.isHidden()
+        assert "flatpak: flatpak remote-ls failed" in page._updates_errors.text()
+
+    def test_check_error_and_loading_states(self, qapp: QApplication) -> None:
+        page = PackagesPage(fake_backends())
+        page.set_checking(True)
+        assert not page._updates_check_button.isEnabled()
+        assert page._updates_status.text() == "Checking for updates\u2026"
+
+        page.set_checking(False)
+        assert page._updates_check_button.isEnabled()
+        assert page._updates_status.text() == "No update check has been run yet."
+
+        page.set_check_error("Update check failed: network down")
+        assert page._updates_status.text() == "Update check failed."
+        assert not page._updates_errors.isHidden()
+        assert "network down" in page._updates_errors.text()
+
+    def test_check_button_emits_signal(self, qapp: QApplication) -> None:
+        page = PackagesPage(fake_backends())
+        emitted: list[bool] = []
+        page.check_requested.connect(lambda: emitted.append(True))
+        page._updates_check_button.click()
+        assert emitted == [True]
+
+
+class TestMainWindowUpdateChecks:
+    def test_background_check_runs_and_prevents_duplicates(self, qapp: QApplication) -> None:
+        import threading
+
+        release = threading.Event()
+        backend = BlockingBackend(BackendKind.PACMAN, release)
+        manager = UpdateManager([backend])
+        window = MainWindow(backends=[], update_manager=manager)
+
+        window.request_update_check()
+        wait_until(qapp, lambda: window._check_in_progress)
+
+        assert not window._dashboard._check_button.isEnabled()
+        assert not window._packages._updates_check_button.isEnabled()
+        assert "Checking for updates" in window.statusBar().currentMessage()
+
+        window.request_update_check()
+        assert backend.calls == 1
+        assert "already running" in window.statusBar().currentMessage()
+
+        release.set()
+        wait_until(
+            qapp,
+            lambda: not window._check_in_progress and window._update_worker is None,
+        )
+
+        assert backend.calls == 1
+        assert window._dashboard._total_updates_label.text() == "2 update(s) available"
+        assert window._packages._updates_table.rowCount() == 2
+        assert window._dashboard._check_button.isEnabled()
+        assert "Update check finished" in window.statusBar().currentMessage()
+        assert "2 update(s) available" in window.statusBar().currentMessage()
+        assert manager.last_result is not None
+        window.close()
+
+    def test_worker_failure_is_presented(self, qapp: QApplication) -> None:
+        window = MainWindow(backends=[], update_manager=FailingManager())
+
+        window.request_update_check()
+        wait_until(
+            qapp,
+            lambda: not window._check_in_progress and window._update_worker is None,
+        )
+
+        assert "Update check failed" in window.statusBar().currentMessage()
+        assert "backend manager exploded" in window.statusBar().currentMessage()
+        assert not window._dashboard._update_error_label.isHidden()
+        assert not window._packages._updates_errors.isHidden()
+        assert "backend manager exploded" in window._packages._updates_errors.text()
+        assert window._dashboard._check_button.isEnabled()
+        assert window._packages._updates_check_button.isEnabled()
+        window.close()

@@ -1,9 +1,10 @@
-"""Dashboard: host identity and package source availability."""
+"""Dashboard: host identity, package source availability and update summary."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
@@ -15,12 +16,16 @@ from PySide6.QtWidgets import (
 )
 
 from ...backends.base import PackageBackend
+from ...core.models import BackendKind
 from ...system.info import SystemInfo, detect_system_info
+from ...updates.manager import UpdateCheckResult
 from ..widgets.status_card import StatusCard
 
 
 class DashboardPage(QWidget):
-    """Read-only overview of the system and the supported package sources."""
+    """Read-only overview of the system, package sources and available updates."""
+
+    check_requested = Signal()
 
     def __init__(
         self,
@@ -32,6 +37,7 @@ class DashboardPage(QWidget):
         super().__init__(parent)
         self._backends = list(backends)
         self._system_info = system_info
+        self._last_result: UpdateCheckResult | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
@@ -53,10 +59,50 @@ class DashboardPage(QWidget):
         cards.addWidget(self._arch_card, 1, 1)
         layout.addLayout(cards)
 
+        updates = QGroupBox("Updates", self)
+        updates_layout = QVBoxLayout(updates)
+        updates_layout.setSpacing(8)
+
+        self._total_updates_label = QLabel("Updates not checked yet", updates)
+        self._total_updates_label.setObjectName("UpdateSummary")
+        self._total_updates_label.setWordWrap(True)
+        updates_layout.addWidget(self._total_updates_label)
+
+        self._count_labels: dict[BackendKind, QLabel] = {}
+        for kind in BackendKind:
+            label = QLabel(self)
+            label.setObjectName("UpdateCountRow")
+            label.setWordWrap(True)
+            self._count_labels[kind] = label
+            updates_layout.addWidget(label)
+        self._render_update_counts()
+
+        self._last_check_label = QLabel("Last check: never", updates)
+        self._last_check_label.setObjectName("Hint")
+        self._last_check_label.setWordWrap(True)
+        updates_layout.addWidget(self._last_check_label)
+
+        self._update_error_label = QLabel("", updates)
+        self._update_error_label.setObjectName("ErrorText")
+        self._update_error_label.setWordWrap(True)
+        self._update_error_label.setVisible(False)
+        updates_layout.addWidget(self._update_error_label)
+        layout.addWidget(updates)
+
+        actions = QHBoxLayout()
+        self._check_button = QPushButton("Check for Updates", self)
+        self._check_button.clicked.connect(self.check_requested.emit)
+        actions.addWidget(self._check_button)
+        refresh = QPushButton("Refresh system info", self)
+        refresh.clicked.connect(self.refresh)
+        actions.addWidget(refresh)
+        actions.addStretch(1)
+        layout.addLayout(actions)
+
         sources = QGroupBox("Package sources", self)
         sources_layout = QVBoxLayout(sources)
         sources_layout.setSpacing(6)
-        self._source_labels: dict[object, QLabel] = {}
+        self._source_labels: dict[BackendKind, QLabel] = {}
         for backend in self._backends:
             label = QLabel(self)
             label.setObjectName("SourceRow")
@@ -64,13 +110,6 @@ class DashboardPage(QWidget):
             self._source_labels[backend.kind] = label
             sources_layout.addWidget(label)
         layout.addWidget(sources)
-
-        actions = QHBoxLayout()
-        refresh = QPushButton("Refresh", self)
-        refresh.clicked.connect(self.refresh)
-        actions.addWidget(refresh)
-        actions.addStretch(1)
-        layout.addLayout(actions)
         layout.addStretch(1)
 
         self.refresh()
@@ -82,14 +121,74 @@ class DashboardPage(QWidget):
         self._kernel_card.set_value(info.kernel)
         self._host_card.set_value(info.hostname)
         self._arch_card.set_value(info.architecture)
+        self._render_source_labels()
 
+    def _render_source_labels(self) -> None:
+        result = self._last_result
         for backend in self._backends:
-            label = self._source_labels[backend.kind]
+            label = self._source_labels.get(backend.kind)
+            if label is None:
+                continue
             status = backend.status()
             if status.available:
                 version = f" \u2014 {status.version}" if status.version else ""
                 detail = f" ({status.detail})" if status.detail else ""
-                label.setText(f"{backend.kind.value}: available{version}{detail}")
+                text = f"{backend.kind.value}: available{version}{detail}"
+                check_status = result.status_for(backend.kind) if result else None
+                if check_status is not None:
+                    if check_status.ok:
+                        text += f" \u2014 {check_status.update_count} update(s)"
+                    else:
+                        text += f" \u2014 check failed: {check_status.error}"
             else:
                 detail = f" ({status.detail})" if status.detail else ""
-                label.setText(f"{backend.kind.value}: not available{detail}")
+                text = f"{backend.kind.value}: not available{detail}"
+                check_status = result.status_for(backend.kind) if result else None
+                if check_status is not None and not check_status.ok and check_status.error:
+                    text += f" \u2014 {check_status.error}"
+            label.setText(text)
+
+    def _render_update_counts(self) -> None:
+        result = self._last_result
+        for kind, label in self._count_labels.items():
+            if result is None:
+                label.setText(f"{kind.value}: not checked")
+                continue
+            status = result.status_for(kind)
+            if status is None:
+                label.setText(f"{kind.value}: not checked")
+            elif status.ok:
+                label.setText(f"{kind.value}: {result.count_for(kind)} update(s)")
+            else:
+                label.setText(f"{kind.value}: check failed \u2014 {status.error}")
+
+    def set_checking(self, checking: bool) -> None:
+        self._check_button.setEnabled(not checking)
+        if checking:
+            self._check_button.setText("Checking\u2026")
+            self._total_updates_label.setText("Checking for updates\u2026")
+            self._update_error_label.setVisible(False)
+        else:
+            self._check_button.setText("Check for Updates")
+            if self._last_result is None:
+                self._total_updates_label.setText("Updates not checked yet")
+
+    def set_check_result(self, result: UpdateCheckResult) -> None:
+        self._last_result = result
+        self._update_error_label.setVisible(False)
+        if result.total == 0:
+            self._total_updates_label.setText("No updates available")
+        else:
+            self._total_updates_label.setText(f"{result.total} update(s) available")
+        self._render_update_counts()
+        self._render_source_labels()
+        finished_local = result.finished_at.astimezone()
+        self._last_check_label.setText(
+            f"Last check: {finished_local.strftime('%Y-%m-%d %H:%M:%S %Z')} "
+            f"({result.duration_seconds:.1f} s)"
+        )
+
+    def set_check_error(self, message: str) -> None:
+        self._update_error_label.setText(message)
+        self._update_error_label.setVisible(True)
+        self._total_updates_label.setText("Update check failed")

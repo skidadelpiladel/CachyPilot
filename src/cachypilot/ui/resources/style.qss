@@ -148,3 +148,92 @@ QStatusBar {
     color: #8b929c;
     border-top: 1px solid #22262d;
 }
+
+QTabWidget::pane {
+    border: 1px solid #262b33;
+    border-radius: 8px;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background-color: #17191e;
+    border: 1px solid #262b33;
+    border-bottom: none;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding: 7px 16px;
+    margin-right: 4px;
+    color: #9aa3af;
+}
+
+QTabBar::tab:selected {
+    background-color: #1b1e24;
+    color: #ffffff;
+}
+
+QTabBar::tab:hover:!selected {
+    color: #d5dae0;
+}
+
+QComboBox {
+    background-color: #1b1e24;
+    border: 1px solid #2d333d;
+    border-radius: 6px;
+    padding: 5px 10px;
+    min-width: 130px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #1b1e24;
+    border: 1px solid #2d333d;
+    selection-background-color: #1f6feb;
+}
+
+#UpdateSummary {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+#UpdateCountRow {
+    color: #c6ccd4;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-size: 12px;
+}
+
+#ErrorText {
+    color: #ff9b9b;
+    font-size: 12px;
+}
+
+#WarningText {
+    color: #f0c674;
+    font-size: 12px;
+}
+
+#PlanSummary {
+    color: #9bd7a0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+QCheckBox {
+    color: #d5dae0;
+    spacing: 8px;
+}
+
+QTableWidget::indicator {
+    width: 16px;
+    height: 16px;
+}
+
+
+#SimulationBanner {
+    background-color: #4a3a12;
+    border: 1px solid #c9a227;
+    border-radius: 6px;
+    color: #ffe8a3;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px;
+}

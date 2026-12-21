@@ -1,4 +1,4 @@
-"""Main window: sidebar navigation plus a stacked page area."""
+"""Main window: sidebar navigation, stacked pages and background update checks."""
 
 from __future__ import annotations
 
@@ -19,22 +19,31 @@ from PySide6.QtWidgets import (
 from .. import __version__
 from ..backends import PackageBackend, discover_backends
 from ..config import APP_NAME, APP_TAGLINE
+from ..updates.manager import UpdateCheckResult, UpdateManager
 from .pages.dashboard import DashboardPage
 from .pages.packages import PackagesPage
+from .workers import UpdateCheckWorker
 
 SIDEBAR_WIDTH = 210
 
 
 class MainWindow(QMainWindow):
-    """Application shell. All pages are read-only in this foundation."""
+    """Application shell. All pages are read-only in this milestone."""
 
     def __init__(
         self,
         backends: Sequence[PackageBackend] | None = None,
+        update_manager: UpdateManager | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
         self._backends = list(backends) if backends is not None else discover_backends()
+        self._update_manager = (
+            update_manager if update_manager is not None else UpdateManager(self._backends)
+        )
+        self._update_worker: UpdateCheckWorker | None = None
+        self._check_in_progress = False
+        self._close_when_done = False
 
         self.setWindowTitle(f"{APP_NAME} {__version__}")
         self.resize(1120, 720)
@@ -56,6 +65,8 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
         self._navigation.currentRowChanged.connect(self._stack.setCurrentIndex)
         self._navigation.setCurrentRow(0)
+        self._dashboard.check_requested.connect(self.request_update_check)
+        self._packages.check_requested.connect(self.request_update_check)
         self.statusBar().showMessage(
             "Read-only mode \u2014 package changes are not implemented yet."
         )
@@ -93,3 +104,64 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._navigation, 1)
         layout.addWidget(version)
         return sidebar
+
+    # ------------------------------------------------------------- update checks
+
+    def request_update_check(self) -> None:
+        """Start one background update check. Ignored while a check is running."""
+        if self._check_in_progress or self._update_manager.is_checking:
+            self.statusBar().showMessage("An update check is already running.", 4000)
+            return
+
+        self._check_in_progress = True
+        self._dashboard.set_checking(True)
+        self._packages.set_checking(True)
+        self.statusBar().showMessage("Checking for updates\u2026")
+
+        worker = UpdateCheckWorker(self._update_manager, self)
+        worker.result_ready.connect(self._on_update_check_finished)
+        worker.failed.connect(self._on_update_check_failed)
+        worker.finished.connect(self._on_update_worker_finished)
+        self._update_worker = worker
+        worker.start()
+
+    def _on_update_check_finished(self, result: UpdateCheckResult) -> None:
+        self._check_in_progress = False
+        self._dashboard.set_checking(False)
+        self._packages.set_checking(False)
+        self._dashboard.set_check_result(result)
+        self._packages.set_check_result(result)
+
+        failed = [status for status in result.statuses if not status.ok]
+        summary = (
+            f"Update check finished in {result.duration_seconds:.1f} s: "
+            f"{result.total} update(s) available"
+        )
+        if failed:
+            summary += f" ({len(failed)} source(s) failed)"
+        self.statusBar().showMessage(summary)
+
+    def _on_update_check_failed(self, message: str) -> None:
+        self._check_in_progress = False
+        self._dashboard.set_checking(False)
+        self._packages.set_checking(False)
+        self._dashboard.set_check_error(f"Update check failed: {message}")
+        self._packages.set_check_error(f"Update check failed: {message}")
+        self.statusBar().showMessage(f"Update check failed: {message}")
+
+    def _on_update_worker_finished(self) -> None:
+        worker = self._update_worker
+        self._update_worker = None
+        if worker is not None:
+            worker.deleteLater()
+        if self._close_when_done:
+            self._close_when_done = False
+            self.close()
+
+    def closeEvent(self, event) -> None:
+        if self._update_worker is not None and self._update_worker.isRunning():
+            self._close_when_done = True
+            self.statusBar().showMessage("Finishing update check before closing\u2026")
+            event.ignore()
+            return
+        super().closeEvent(event)

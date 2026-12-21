@@ -24,3 +24,37 @@ class Package:
 
     def __str__(self) -> str:  # pragma: no cover - trivial formatting
         return f"{self.name} {self.version} ({self.backend.value})"
+
+
+@dataclass(frozen=True, slots=True)
+class Update:
+    """An available update reported by a backend.
+
+    ``package_id`` is the stable identifier used for deduplication and source
+    attribution; display names are never used as unique keys.
+    """
+
+    package_id: str
+    name: str
+    installed_version: str
+    available_version: str
+    source: BackendKind
+    repository: str = ""
+    ignored: bool = False
+    installation: str = ""
+
+    @property
+    def key(self) -> tuple[BackendKind, str, str]:
+        """Identity of an update across checks and sources.
+
+        Flatpak system and user installations are distinct scopes and therefore
+        have distinct keys.
+        """
+        return (self.source, self.package_id, self.installation)
+
+    def __str__(self) -> str:  # pragma: no cover - trivial formatting
+        scope = f" [{self.installation}]" if self.installation else ""
+        return (
+            f"{self.name} {self.installed_version} -> {self.available_version} "
+            f"({self.source.value}{scope})"
+        )
