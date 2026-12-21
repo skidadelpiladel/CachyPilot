@@ -22,6 +22,7 @@ from ..core.models import BackendKind, Update
 from ..updates.manager import UpdateCheckResult
 
 DEFAULT_MAX_RESULT_AGE = timedelta(minutes=15)
+CLOCK_SKEW_TOLERANCE = timedelta(seconds=30)
 FLATPAK_SCOPES: frozenset[str] = frozenset({"system", "user"})
 
 SelectionKey = tuple[BackendKind, str, str]
@@ -137,6 +138,12 @@ def validate_selection(
         errors.append(
             "Update results are stale "
             f"({_format_age(result.age(now=reference))} old, limit {_format_age(max_age)}); "
+            "run Check for Updates again before creating a plan."
+        )
+    if result.finished_at > reference + CLOCK_SKEW_TOLERANCE:
+        stale = True
+        errors.append(
+            "Update result timestamp is in the future; "
             "run Check for Updates again before creating a plan."
         )
 

@@ -23,6 +23,7 @@ from ..core.errors import (
 )
 from ..core.models import BackendKind, Update
 from ..transactions import (
+    CLOCK_SKEW_TOLERANCE,
     DEFAULT_MAX_RESULT_AGE,
     FLATPAK_SCOPES,
     TransactionPlan,
@@ -47,7 +48,6 @@ from .simulated import SimulatedExecutionBackend
 LOGGER = logging.getLogger("cachypilot.execution")
 
 MAX_EXECUTION_RESULT_AGE = DEFAULT_MAX_RESULT_AGE
-CLOCK_SKEW_TOLERANCE = timedelta(seconds=30)
 APPROVED_SIMULATED_BACKENDS: tuple[type[SimulatedExecutionBackend], ...] = (
     SimulatedExecutionBackend,
 )

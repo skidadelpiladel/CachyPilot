@@ -514,3 +514,22 @@ class TestTransactionPlanning:
         result = make_result(finished_at=future)
         assert result.age(now=NOW) == timedelta(0)
         assert not result.is_stale(now=NOW)
+
+    def test_future_result_timestamp_is_rejected(self) -> None:
+        future = NOW + timedelta(minutes=5)
+        result = make_result(finished_at=future)
+
+        validation = validate_selection(result, ALL_KEYS, backends=make_backends(), now=NOW)
+
+        assert validation.stale
+        assert any("future" in error for error in validation.errors)
+        with pytest.raises(StaleUpdateResultError, match="future"):
+            create_transaction_plan(
+                result, ALL_KEYS, confirmed=True, backends=make_backends(), now=NOW
+            )
+
+    def test_small_clock_skew_within_tolerance_is_accepted(self) -> None:
+        slightly_future = NOW + timedelta(seconds=5)
+        result = make_result(finished_at=slightly_future)
+        validation = validate_selection(result, ALL_KEYS, backends=make_backends(), now=NOW)
+        assert validation.is_valid

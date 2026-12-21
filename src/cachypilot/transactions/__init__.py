@@ -1,6 +1,7 @@
 """Read-only transaction review and planning."""
 
 from .planner import (
+    CLOCK_SKEW_TOLERANCE,
     DEFAULT_MAX_RESULT_AGE,
     FLATPAK_SCOPES,
     SelectionValidation,
@@ -10,6 +11,7 @@ from .planner import (
 )
 
 __all__ = [
+    "CLOCK_SKEW_TOLERANCE",
     "DEFAULT_MAX_RESULT_AGE",
     "FLATPAK_SCOPES",
     "SelectionValidation",

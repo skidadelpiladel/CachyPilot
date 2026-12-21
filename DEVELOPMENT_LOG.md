@@ -108,3 +108,19 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** full suite → 290 passed (including planner fix below);
   Ruff lint/format and lock check clean.
 - **Commit:** `fix: clear stale Flatpak warnings when tool is unavailable`.
+
+### Completed follow-up: reject future update-result timestamps in planning
+- **Bug:** `validate_selection`/`create_transaction_plan` relied on
+  `UpdateCheckResult.age()`, which clamps negative ages to zero, so a result
+  with a future `finished_at` was treated as valid/fresh during planning even
+  though execution preparation later rejected it.
+- **Fix:** planner now rejects result timestamps more than
+  `CLOCK_SKEW_TOLERANCE` (30s, now shared from `transactions`) in the future as
+  stale; execution service imports the shared tolerance to avoid drift.
+- **Regression tests:** future result rejected by validation/planning with
+  `StaleUpdateResultError`; small clock skew within tolerance accepted. Updated
+  one execution test setup to build a predating plan directly (service must
+  still reject it).
+- **Verification:** `uv run pytest -q` → 290 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: reject future update results during transaction planning`.

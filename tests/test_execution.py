@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -406,7 +407,7 @@ class TestPlanImmutabilityAndValidation:
     def test_plan_created_far_before_result_is_rejected(self) -> None:
         result = make_result()
         early = NOW - CLOCK_SKEW_TOLERANCE - timedelta(seconds=1)
-        plan = make_plan(result, now=early)
+        plan = replace(make_plan(result), created_at=early)
         request = ExecutionRequest.create(plan, result, make_backends(), confirmed=True, now=NOW)
         with pytest.raises(StaleTransactionError, match="predates"):
             make_service().prepare(request)
