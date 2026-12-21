@@ -338,6 +338,13 @@ class ExecutionService:
             backend_result.finished_at, datetime
         ):
             return "started_at and finished_at must be datetimes"
+        if backend_result.started_at.tzinfo is None or backend_result.finished_at.tzinfo is None:
+            return "started_at and finished_at must be timezone-aware datetimes"
+        if (
+            backend_result.started_at.utcoffset() is None
+            or backend_result.finished_at.utcoffset() is None
+        ):
+            return "started_at and finished_at must be timezone-aware datetimes"
         if backend_result.finished_at < backend_result.started_at:
             return "finished_at precedes started_at"
         if isinstance(backend_result.total, bool) or not isinstance(backend_result.total, int):
@@ -346,6 +353,12 @@ class ExecutionService:
             backend_result.completed, int
         ):
             return "completed must be an integer"
+        for field_name, value in (
+            ("messages", backend_result.messages),
+            ("log", backend_result.log),
+        ):
+            if not isinstance(value, tuple) or not all(isinstance(item, str) for item in value):
+                return f"{field_name} must be a tuple of strings"
         expected_entries = len(prepared.entries)
         if backend_result.total != expected_entries:
             return f"total {backend_result.total} does not match {expected_entries} planned entries"
@@ -379,6 +392,12 @@ class ExecutionService:
                 return f"result entry name for {key!r} does not match the validated plan"
             if not isinstance(result_entry.status, ExecutionStatus):
                 return f"result entry {key!r} has an invalid status"
+            if not isinstance(result_entry.message, str):
+                return f"result entry {key!r} message must be a string"
+            if result_entry.error is not None and not isinstance(
+                result_entry.error, StructuredExecutionError
+            ):
+                return f"result entry {key!r} has an invalid error"
             seen.add(key)
         if seen != set(plan_by_key):
             return "result entries are missing from the validated plan"
@@ -710,7 +729,12 @@ class ExecutionService:
                 log(f"invalid backend result: {error.message}")
                 return failed_result(prepared.entries, error)
 
-            invalid_reason = self._validate_backend_result(backend_result, prepared)
+            try:
+                invalid_reason = self._validate_backend_result(backend_result, prepared)
+            except Exception as exc:
+                # Defensive boundary: arbitrary malformed backend results must
+                # become structured failures, never escape into the GUI.
+                invalid_reason = f"validation failed ({type(exc).__name__}: {exc})"
             if invalid_reason is not None:
                 if cancel_event.is_set():
                     return cancellation_result(

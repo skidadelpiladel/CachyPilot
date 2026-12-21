@@ -236,6 +236,8 @@ def make_execution_result(
     completed: int | None = None,
     error=None,
     entries: tuple[ExecutionEntryResult, ...] | None = None,
+    messages: tuple[str, ...] = (),
+    log: tuple[str, ...] = (),
 ) -> ExecutionResult:
     entry_status = entry_status or status
     if entries is None:
@@ -263,6 +265,8 @@ def make_execution_result(
         total=total,
         completed=completed,
         error=error,
+        messages=messages,
+        log=log,
     )
 
 
@@ -1162,8 +1166,51 @@ class TestBackendAndResultValidation:
                 ),
             ),
             lambda execution, result: make_execution_result(
+                execution, entries=(result.entries[0], result.entries[0], *result.entries[2:])
+            ),
+            lambda execution, result: make_execution_result(
                 execution,
-                entries=(result.entries[0], result.entries[0], *result.entries[2:]),
+                started_at=datetime(2026, 12, 21, 12, 0),
+                finished_at=datetime(2026, 12, 21, 12, 0),
+            ),
+            lambda execution, result: make_execution_result(
+                execution,
+                started_at=datetime(2026, 12, 21, 12, 0),
+                finished_at=result.finished_at,
+            ),
+            lambda execution, result: make_execution_result(
+                execution, messages=["not", "a", "tuple"]
+            ),
+            lambda execution, result: make_execution_result(execution, messages=(1, 2)),
+            lambda execution, result: make_execution_result(execution, log=["not", "a", "tuple"]),
+            lambda execution, result: make_execution_result(execution, log=(b"bytes",)),
+            lambda execution, result: make_execution_result(
+                execution,
+                entries=(
+                    ExecutionEntryResult(
+                        package_id=result.entries[0].package_id,
+                        name=result.entries[0].name,
+                        source=result.entries[0].source,
+                        installation=result.entries[0].installation,
+                        status=result.entries[0].status,
+                        message=123,  # type: ignore[arg-type]
+                    ),
+                    *result.entries[1:],
+                ),
+            ),
+            lambda execution, result: make_execution_result(
+                execution,
+                entries=(
+                    ExecutionEntryResult(
+                        package_id=result.entries[0].package_id,
+                        name=result.entries[0].name,
+                        source=result.entries[0].source,
+                        installation=result.entries[0].installation,
+                        status=result.entries[0].status,
+                        error="not an error",  # type: ignore[arg-type]
+                    ),
+                    *result.entries[1:],
+                ),
             ),
         ],
     )

@@ -78,3 +78,22 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 279 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: report backend query failures without crashing UI`.
+
+### Completed follow-up: malformed backend result validation hardening
+- **Bug:** `ExecutionService._validate_backend_result` did not validate
+  `messages`/`log` container contents or timestamp timezone awareness, and did
+  not guard validation itself. Malformed results (non-tuple/non-string
+  logs/messages, naive or mixed naive/aware timestamps, invalid entry
+  message/error types) could escape as uncaught exceptions instead of a
+  structured `invalid_backend_result` failure.
+- **Fix:** validation now requires timezone-aware `started_at`/`finished_at`,
+  tuple-of-string `messages`/`log`, string entry messages and structured/null
+  entry errors; the validation call is defensively wrapped so malformed backend
+  output becomes a structured failure.
+- **Regression tests:** expanded adversarial backend-result cases covering
+  naive/mixed timestamps, non-tuple and wrong-element logs/messages, invalid
+  entry message/error types.
+- **Verification:** `uv run pytest -q` → 287 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean; static
+  forbidden-token scan only matched safety tests/comments.
+- **Commit:** `fix: harden execution backend result validation`.
