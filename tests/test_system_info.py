@@ -66,6 +66,15 @@ def test_detect_system_info_falls_back_when_os_release_missing(tmp_path: Path) -
     assert info.architecture == "aarch64"
 
 
+def test_detect_system_info_falls_back_when_os_release_is_not_utf8(tmp_path: Path) -> None:
+    path = tmp_path / "os-release"
+    path.write_bytes(b"NAME=\xff\xfe\n")
+    info = detect_system_info(os_release_path=path, uname=fake_uname())
+    assert info.distro_name == "Unknown"
+    assert info.distro_label == "Unknown"
+    assert info.distro_id == ""
+
+
 def test_detect_system_info_without_a_version_uses_name_only(tmp_path: Path) -> None:
     info = detect_system_info(
         os_release_path=write_os_release(tmp_path, 'NAME="Arch Linux"\nID=arch\n'),

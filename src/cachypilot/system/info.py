@@ -51,7 +51,7 @@ def read_os_release(path: Path | str = OS_RELEASE_PATH) -> dict[str, str]:
     """Read and parse an os-release file, returning an empty mapping on failure."""
     try:
         return parse_os_release(Path(path).read_text(encoding="utf-8"))
-    except OSError:
+    except OSError, UnicodeDecodeError:
         return {}
 
 

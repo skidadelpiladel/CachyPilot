@@ -258,3 +258,16 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 312 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate execution timestamps before arithmetic`.
+
+### Completed follow-up: tolerate malformed `/etc/os-release` encoding
+- **Bug:** `read_os_release` catches `OSError` but not `UnicodeDecodeError`; a
+  non-UTF-8 `/etc/os-release` would raise during `detect_system_info()` at
+  dashboard construction/refresh and could crash the app. Its docstring
+  promises returning an empty mapping on failure.
+- **Fix:** catch `UnicodeDecodeError` alongside `OSError` so system info falls
+  back to the `"Unknown"` distribution instead of failing.
+- **Regression tests:** invalid UTF-8 os-release file returns fallback system
+  info with empty distro ID.
+- **Verification:** `uv run pytest -q` → 313 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: tolerate malformed os-release encoding`.
