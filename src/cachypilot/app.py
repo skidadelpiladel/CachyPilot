@@ -8,9 +8,9 @@ from collections.abc import Sequence
 from PySide6.QtWidgets import QApplication
 
 from . import __version__
-from .config import APP_NAME, resource_path
+from .config import APP_NAME, database_path, resource_path
 from .core.errors import RootExecutionError
-from .database import open_default_database
+from .database import Database
 from .system.info import is_running_as_root
 
 
@@ -48,7 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    database = open_default_database()
+    database = Database(database_path())
 
     from .ui.main_window import MainWindow
 

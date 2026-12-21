@@ -228,13 +228,13 @@ class Database:
         if analysis.total_updates != result.total:
             raise ValueError("analysis total does not match result")
         states = {key: status.status for key, status in by_source.items()}
-        unsuccessful = sum(state is not SourceStatus.SUCCESS for state in states.values())
+        values = set(states.values())
         outcome = (
-            CheckOutcome.FAILED
-            if unsuccessful == len(expected)
+            CheckOutcome.SUCCESS
+            if values == {SourceStatus.SUCCESS}
+            else CheckOutcome.FAILED
+            if values <= {SourceStatus.FAILED, SourceStatus.UNAVAILABLE}
             else CheckOutcome.PARTIAL
-            if unsuccessful
-            else CheckOutcome.SUCCESS
         )
         if sum(s.update_count for s in by_source.values()) != result.total:
             raise ValueError("source update counts do not match result total")

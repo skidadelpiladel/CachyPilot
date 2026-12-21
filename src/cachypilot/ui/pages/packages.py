@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 from ...backends.base import PackageBackend
 from ...core.models import BackendKind, Update
 from ...transactions import TransactionPlan
-from ...updates.manager import UpdateCheckResult
+from ...updates.manager import SourceStatus, UpdateCheckResult
 from ..dialogs.transaction_review import TransactionReviewDialog
 from ..workers import InstalledPackagesWorker
 
@@ -54,6 +54,7 @@ class PackagesPage(QWidget):
     check_requested = Signal()
     plan_created = Signal(object)
     refresh_finished = Signal()
+    source_filter_changed = Signal(str)
 
     def __init__(
         self,
@@ -61,12 +62,10 @@ class PackagesPage(QWidget):
         parent=None,
         *,
         clock: Callable[[], datetime] | None = None,
-        database=None,
     ) -> None:
         super().__init__(parent)
         self._backends = list(backends)
         self._clock = clock or (lambda: datetime.now(UTC))
-        self._database = database
         self._result: UpdateCheckResult | None = None
         self._checking = False
         self._selected_keys: set[tuple[BackendKind, str, str]] = set()
@@ -113,10 +112,7 @@ class PackagesPage(QWidget):
         for kind in BackendKind:
             self._filter_combo.addItem(kind.value.capitalize(), kind.value)
         self._filter_combo.currentIndexChanged.connect(self._render_updates)
-        if self._database is not None:
-            index = self._filter_combo.findData(self._database.get_meta("update_source_filter"))
-            self._filter_combo.setCurrentIndex(max(0, index))
-            self._filter_combo.currentIndexChanged.connect(self._save_source_filter)
+        self._filter_combo.currentIndexChanged.connect(self._save_source_filter)
         controls.addWidget(self._filter_combo)
 
         self._updates_check_button = QPushButton("Check for Updates", tab)
@@ -169,8 +165,11 @@ class PackagesPage(QWidget):
         return tab
 
     def _save_source_filter(self, _index: int) -> None:
-        if self._database is not None:
-            self._database.set_meta("update_source_filter", self._filter_combo.currentData() or "")
+        self.source_filter_changed.emit(self._filter_combo.currentData() or "")
+
+    def set_source_filter(self, source: str) -> None:
+        index = self._filter_combo.findData(source or None)
+        self._filter_combo.setCurrentIndex(max(0, index))
 
     def set_checking(self, checking: bool) -> None:
         self._checking = checking
@@ -193,7 +192,12 @@ class PackagesPage(QWidget):
         failures = [
             f"{status.kind.value}: {status.error}"
             for status in result.statuses
-            if not status.ok and status.error
+            if status.status is SourceStatus.FAILED and status.error
+        ]
+        unavailable = [
+            f"{status.kind.value}: unavailable ({status.reason})"
+            for status in result.statuses
+            if status.status is SourceStatus.UNAVAILABLE
         ]
         warnings = [
             f"{status.kind.value}: {warning}"
@@ -203,6 +207,8 @@ class PackagesPage(QWidget):
         lines: list[str] = []
         if failures:
             lines.append("Some sources failed:\n" + "\n".join(failures))
+        if unavailable:
+            lines.append("Some sources are unavailable:\n" + "\n".join(unavailable))
         if warnings:
             lines.append("Warnings:\n" + "\n".join(warnings))
         if lines:

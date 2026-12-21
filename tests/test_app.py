@@ -20,7 +20,7 @@ def test_main_reports_root_refusal(monkeypatch: pytest.MonkeyPatch, capsys) -> N
     assert "must not run as root" in capsys.readouterr().err
 
 
-def test_main_initialises_database_before_starting_window(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_main_passes_lazy_database_to_window(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
 
     class FakeApp:
@@ -36,8 +36,8 @@ def test_main_initialises_database_before_starting_window(monkeypatch: pytest.Mo
             calls.append("show")
 
     monkeypatch.setattr(app_module, "create_application", lambda argv: FakeApp())
-    monkeypatch.setattr(app_module, "open_default_database", lambda: calls.append("database"))
+    monkeypatch.setattr(app_module, "database_path", lambda: "/tmp/cachypilot-test.db")
     monkeypatch.setattr("cachypilot.ui.main_window.MainWindow", FakeWindow)
 
     assert app_module.main([]) == 0
-    assert calls == ["database", "window", "show", "exec"]
+    assert calls == ["window", "show", "exec"]

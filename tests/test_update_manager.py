@@ -16,7 +16,7 @@ from cachypilot.core.errors import (
     UpdateToolUnavailableError,
 )
 from cachypilot.core.models import BackendKind, Package, Update
-from cachypilot.updates import UpdateManager
+from cachypilot.updates import SourceStatus, UpdateManager
 from fakes import FakeRunner
 
 
@@ -110,7 +110,8 @@ def test_partial_failure_keeps_successful_results() -> None:
     pacman_status = result.status_for(BackendKind.PACMAN)
     assert pacman_status is not None
     assert pacman_status.ok is False
-    assert "checkupdates not found" in (pacman_status.error or "")
+    assert pacman_status.status is SourceStatus.UNAVAILABLE
+    assert "checkupdates not found" in (pacman_status.reason or "")
     aur_status = result.status_for(BackendKind.AUR)
     assert aur_status is not None and aur_status.ok is True
     flatpak_status = result.status_for(BackendKind.FLATPAK)
@@ -155,7 +156,10 @@ def test_base_backend_unavailable_errors_are_isolated() -> None:
     result = UpdateManager(backends).check_updates()
     assert result.total == 1
     status = result.status_for(BackendKind.PACMAN)
-    assert status is not None and not status.ok
+    assert status is not None
+    assert status.status is SourceStatus.UNAVAILABLE
+    assert status.reason == "missing"
+    assert status.error is None
 
 
 def test_malformed_backend_update_list_is_isolated() -> None:

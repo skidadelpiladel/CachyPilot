@@ -15,6 +15,7 @@ from cachypilot.backends.flatpak import FlatpakBackend
 from cachypilot.backends.pacman import PacmanBackend
 from cachypilot.core.errors import CommandError
 from cachypilot.core.models import BackendKind, Package, Update
+from cachypilot.database.store import Database
 from cachypilot.ui.main_window import MainWindow
 from cachypilot.ui.pages.dashboard import DashboardPage
 from cachypilot.ui.pages.packages import PackagesPage
@@ -35,13 +36,25 @@ def make_result(
     updates: list[Update] | None = None,
     *,
     failed: dict[BackendKind, str] | None = None,
+    unavailable: dict[BackendKind, str] | None = None,
     duration: float = 1.25,
 ) -> UpdateCheckResult:
     updates = list(updates or [])
     failed = dict(failed or {})
+    unavailable = dict(unavailable or {})
     statuses: list[BackendCheckStatus] = []
     for kind in BackendKind:
-        if kind in failed:
+        if kind in unavailable:
+            statuses.append(
+                BackendCheckStatus(
+                    kind=kind,
+                    status=SourceStatus.UNAVAILABLE,
+                    update_count=0,
+                    reason=unavailable[kind],
+                    duration_seconds=0.1,
+                )
+            )
+        elif kind in failed:
             statuses.append(
                 BackendCheckStatus(
                     kind=kind,
@@ -99,6 +112,61 @@ def wait_until(app: QApplication, predicate: Callable[[], bool], timeout: float 
             return
         time.sleep(0.005)
     raise AssertionError("condition was not met before timeout")
+
+
+def test_main_window_persists_completed_checks_and_shows_history(
+    qapp: QApplication, tmp_path
+) -> None:
+    database = Database(tmp_path / "history.db")
+
+    class SuccessfulManager:
+        is_checking = False
+
+        def check_updates(self):
+            return make_result()
+
+    window = MainWindow(
+        backends=fake_backends(), update_manager=SuccessfulManager(), database=database
+    )
+    wait_until(qapp, lambda: window._history_ready and window._history_worker is None)
+    assert window._dashboard._history_label.text() == "No completed checks yet."
+
+    window.request_update_check()
+    wait_until(qapp, lambda: window._update_worker is None)
+
+    history = database.list_check_history()
+    assert len(history) == 1
+    assert history[0].outcome.value == "success"
+    assert "success" in window._dashboard._history_label.text()
+    window._packages._filter_combo.setCurrentIndex(window._packages._filter_combo.findData("aur"))
+    wait_until(qapp, lambda: window._meta_worker is None)
+    assert database.get_meta("update_source_filter") == "aur"
+
+    restored = MainWindow(backends=fake_backends(), database=database)
+    wait_until(qapp, lambda: restored._history_ready and restored._history_worker is None)
+    assert "success" in restored._dashboard._history_label.text()
+    assert restored._packages._filter_combo.currentData() == "aur"
+
+
+def test_history_write_failure_does_not_discard_update_result(
+    qapp: QApplication, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    database = Database(tmp_path / "history.db")
+    original_complete = database.complete_check
+
+    def failed_complete(*args, **kwargs):
+        raise OSError("simulated storage failure")
+
+    monkeypatch.setattr(database, "complete_check", failed_complete)
+    window = MainWindow(backends=fake_backends(), database=database)
+    wait_until(qapp, lambda: window._history_ready and window._history_worker is None)
+
+    window.request_update_check()
+    wait_until(qapp, lambda: window._update_worker is None)
+
+    assert window._dashboard._last_result is not None
+    assert "simulated storage failure" in window._dashboard._history_label.text()
+    monkeypatch.setattr(database, "complete_check", original_complete)
 
 
 def make_dashboard(qapp: QApplication) -> DashboardPage:
@@ -180,6 +248,26 @@ class TestDashboardUpdates:
         page.set_check_result(make_result([]))
         assert page._total_updates_label.text() == "No updates available"
         assert page._count_labels[BackendKind.PACMAN].text() == "pacman: 0 update(s)"
+
+    def test_unavailable_source_displays_reason_without_calling_it_failed(
+        self, qapp: QApplication
+    ) -> None:
+        result = make_result(unavailable={BackendKind.AUR: "no AUR helper installed"})
+        dashboard = make_dashboard(qapp)
+        dashboard.set_check_result(result)
+
+        assert dashboard._count_labels[BackendKind.AUR].text() == (
+            "aur: unavailable \u2014 no AUR helper installed"
+        )
+        assert (
+            "unavailable: no AUR helper installed"
+            in dashboard._source_labels[BackendKind.AUR].text()
+        )
+
+        packages = PackagesPage(fake_backends())
+        packages.set_check_result(result)
+        assert "Some sources are unavailable" in packages._updates_errors.text()
+        assert "no AUR helper installed" in packages._updates_errors.text()
 
     def test_check_error_is_shown(self, qapp: QApplication) -> None:
         page = make_dashboard(qapp)
@@ -337,23 +425,14 @@ class TestDashboardUpdates:
 
 class TestPackagesUpdatesTab:
     def test_source_filter_persists_and_restores(self, qapp: QApplication) -> None:
-        class MemoryDatabase:
-            value = ""
-
-            def get_meta(self, key: str) -> str | None:
-                assert key == "update_source_filter"
-                return self.value
-
-            def set_meta(self, key: str, value: str) -> None:
-                assert key == "update_source_filter"
-                self.value = value
-
-        database = MemoryDatabase()
-        page = PackagesPage([], database=database)
+        page = PackagesPage([])
+        changed: list[str] = []
+        page.source_filter_changed.connect(changed.append)
         page._filter_combo.setCurrentIndex(page._filter_combo.findData("aur"))
-        assert database.value == "aur"
+        assert changed == ["aur"]
 
-        restored = PackagesPage([], database=database)
+        restored = PackagesPage([])
+        restored.set_source_filter(changed[0])
         assert restored._filter_combo.currentData() == "aur"
 
     def test_renders_updates_and_filters_by_source(self, qapp: QApplication) -> None:

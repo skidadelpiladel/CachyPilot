@@ -541,5 +541,13 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   notes and pinned the PKGBUILD source revision.
 - **CI repair:** run `50779122696` failed pytest collection on Ubuntu because
   PySide6 could not load `libEGL.so.1`. The checks job now installs `libegl1`
-  before pytest; the Arch package job and its passing package checks are
-  unchanged. A follow-up Actions run is required to confirm the fix.
+  before pytest; the Arch package job was unchanged. Follow-up run
+  `50779797584` passed both checks and Arch package jobs.
+
+### Update History lifecycle integration
+- Application startup initializes the database and loads five recent checks
+  on a worker thread. Completed update checks are stored with typed source
+  statuses and analysis in the update worker; the dashboard displays outcomes.
+- Database failures are surfaced without losing update results. Source-filter
+  reads and writes run off the GUI thread, with serialized writes. Integration
+  tests cover persistence and database-failure isolation.

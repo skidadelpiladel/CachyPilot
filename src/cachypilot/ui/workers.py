@@ -7,6 +7,8 @@ from PySide6.QtCore import QThread, Signal
 from ..backends.base import BackendStatus, Capability
 from ..core.errors import BackendError, UpdateCheckInProgressError
 from ..core.models import BackendKind, Package
+from ..database.store import Database
+from ..updates.intelligence import analyse_updates
 from ..updates.manager import UpdateCheckResult, UpdateManager
 
 
@@ -55,10 +57,15 @@ class UpdateCheckWorker(QThread):
 
     result_ready = Signal(object)
     failed = Signal(str)
+    history_ready = Signal(object)
+    history_failed = Signal(str)
 
-    def __init__(self, manager: UpdateManager, parent=None) -> None:
+    def __init__(
+        self, manager: UpdateManager, database: Database | None = None, parent=None
+    ) -> None:
         super().__init__(parent)
         self._manager = manager
+        self._database = database
 
     def run(self) -> None:
         try:
@@ -67,12 +74,60 @@ class UpdateCheckWorker(QThread):
                 raise TypeError(
                     f"update manager returned {type(result).__name__}, expected UpdateCheckResult"
                 )
+            if self._database is not None:
+                try:
+                    self._database.initialise()
+                    analysis = analyse_updates(result)
+                    run_id = self._database.begin_check(result.started_at)
+                    self._database.complete_check(run_id, result, analysis)
+                    self.history_ready.emit(self._database.list_check_history(limit=5))
+                except Exception as exc:
+                    self.history_failed.emit(f"Update history could not be saved: {exc}")
         except UpdateCheckInProgressError as exc:
             self.failed.emit(str(exc))
         except Exception as exc:  # never let a worker crash the application
             self.failed.emit(f"Update check failed: {exc}")
         else:
             self.result_ready.emit(result)
+
+
+class CheckHistoryWorker(QThread):
+    """Initialises SQLite and loads recent history without blocking the UI."""
+
+    result_ready = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, database: Database, parent=None) -> None:
+        super().__init__(parent)
+        self._database = database
+
+    def run(self) -> None:
+        try:
+            self._database.initialise()
+            entries = self._database.list_check_history(limit=5)
+            source_filter = self._database.get_meta("update_source_filter", "") or ""
+        except Exception as exc:
+            self.failed.emit(f"Update history could not be loaded: {exc}")
+        else:
+            self.result_ready.emit((entries, source_filter))
+
+
+class DatabaseMetaWorker(QThread):
+    """Writes a small preference without blocking the GUI thread."""
+
+    failed = Signal(str)
+
+    def __init__(self, database: Database, key: str, value: str, parent=None) -> None:
+        super().__init__(parent)
+        self._database = database
+        self._key = key
+        self._value = value
+
+    def run(self) -> None:
+        try:
+            self._database.set_meta(self._key, self._value)
+        except Exception as exc:
+            self.failed.emit(f"Could not save application preference: {exc}")
 
 
 class BackendStatusWorker(QThread):

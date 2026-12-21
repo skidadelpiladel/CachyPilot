@@ -17,8 +17,9 @@ from PySide6.QtWidgets import (
 
 from ...backends.base import BackendStatus, PackageBackend
 from ...core.models import BackendKind
+from ...database.store import CheckHistoryEntry
 from ...system.info import SystemInfo, detect_system_info
-from ...updates import UpdateCheckResult, analyse_updates
+from ...updates import SourceStatus, UpdateCheckResult, analyse_updates
 from ..widgets.status_card import StatusCard
 from ..workers import BackendStatusWorker
 
@@ -97,6 +98,14 @@ class DashboardPage(QWidget):
         self._update_error_label.setVisible(False)
         updates_layout.addWidget(self._update_error_label)
         layout.addWidget(updates)
+
+        history = QGroupBox("Recent update checks", self)
+        history_layout = QVBoxLayout(history)
+        self._history_label = QLabel("Loading update history…", history)
+        self._history_label.setObjectName("Hint")
+        self._history_label.setWordWrap(True)
+        history_layout.addWidget(self._history_label)
+        layout.addWidget(history)
 
         actions = QHBoxLayout()
         self._check_button = QPushButton("Check for Updates", self)
@@ -180,16 +189,23 @@ class DashboardPage(QWidget):
                 text = f"{backend.kind.value}: available{version}{detail}"
                 check_status = result.status_for(backend.kind) if result else None
                 if check_status is not None:
-                    if check_status.ok:
+                    if check_status.status is SourceStatus.SUCCESS:
                         text += f" \u2014 {check_status.update_count} update(s)"
-                    else:
+                    elif check_status.status is SourceStatus.FAILED:
                         text += f" \u2014 check failed: {check_status.error}"
+                    elif check_status.status is SourceStatus.UNAVAILABLE:
+                        text += f" \u2014 unavailable: {check_status.reason}"
+                    else:
+                        text += " \u2014 skipped"
             else:
                 detail = f" ({status.detail})" if status.detail else ""
                 text = f"{backend.kind.value}: not available{detail}"
                 check_status = result.status_for(backend.kind) if result else None
-                if check_status is not None and not check_status.ok and check_status.error:
-                    text += f" \u2014 {check_status.error}"
+                if check_status is not None:
+                    if check_status.status is SourceStatus.UNAVAILABLE:
+                        text += f" \u2014 {check_status.reason}"
+                    elif check_status.status is SourceStatus.FAILED:
+                        text += f" \u2014 {check_status.error}"
             label.setText(text)
 
     def _render_update_counts(self) -> None:
@@ -201,8 +217,12 @@ class DashboardPage(QWidget):
             status = result.status_for(kind)
             if status is None:
                 label.setText(f"{kind.value}: not checked")
-            elif status.ok:
+            elif status.status is SourceStatus.SUCCESS:
                 label.setText(f"{kind.value}: {result.count_for(kind)} update(s)")
+            elif status.status is SourceStatus.UNAVAILABLE:
+                label.setText(f"{kind.value}: unavailable \u2014 {status.reason}")
+            elif status.status is SourceStatus.SKIPPED:
+                label.setText(f"{kind.value}: skipped")
             else:
                 label.setText(f"{kind.value}: check failed \u2014 {status.error}")
 
@@ -235,6 +255,25 @@ class DashboardPage(QWidget):
         self._intelligence_label.setText(
             f"Recommendation: {analysis.recommendation.value.capitalize()}. {analysis.explanation}"
         )
+
+    def set_history(self, entries: object) -> None:
+        if not isinstance(entries, tuple) or not all(
+            isinstance(entry, CheckHistoryEntry) for entry in entries
+        ):
+            self._history_label.setText("Update history is unavailable.")
+            return
+        if not entries:
+            self._history_label.setText("No completed checks yet.")
+            return
+        self._history_label.setText(
+            "\n".join(
+                f"{entry.started_at} — {entry.outcome.value}: {entry.total_updates} update(s)"
+                for entry in entries
+            )
+        )
+
+    def set_history_error(self, message: str) -> None:
+        self._history_label.setText(message)
 
     def set_check_error(self, message: str) -> None:
         self._last_result = None

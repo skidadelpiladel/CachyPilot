@@ -10,7 +10,12 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
 from ..backends.base import PackageBackend
-from ..core.errors import BackendError, UpdateCheckInProgressError
+from ..core.errors import (
+    BackendError,
+    BackendUnavailableError,
+    UpdateCheckInProgressError,
+    UpdateToolUnavailableError,
+)
 from ..core.models import BackendKind, Update
 
 
@@ -190,6 +195,17 @@ class UpdateManager:
                     ):
                         raise TypeError("backend warnings must be a sequence of strings")
                     warnings = tuple(raw_warnings)
+                except (BackendUnavailableError, UpdateToolUnavailableError) as exc:
+                    statuses.append(
+                        BackendCheckStatus(
+                            kind=backend.kind,
+                            status=SourceStatus.UNAVAILABLE,
+                            update_count=0,
+                            reason=str(exc),
+                            duration_seconds=time.monotonic() - backend_started,
+                        )
+                    )
+                    continue
                 except BackendError as exc:
                     statuses.append(
                         BackendCheckStatus(

@@ -56,7 +56,7 @@ def test_history_persists_source_statuses_and_outcomes(tmp_path: Path) -> None:
     run_id = db.begin_check(result.started_at)
     db.complete_check(run_id, result, analysis)
     entry = db.list_check_history()[0]
-    assert entry.outcome.value == "failed"
+    assert entry.outcome.value == "partial"
     assert {source.status for source in entry.sources} == {
         SourceStatus.FAILED,
         SourceStatus.UNAVAILABLE,
@@ -64,6 +64,27 @@ def test_history_persists_source_statuses_and_outcomes(tmp_path: Path) -> None:
     }
     aur = next(source for source in entry.sources if source.source == "aur")
     assert aur.reason == "not installed" and aur.error is None
+
+
+@pytest.mark.parametrize(
+    ("status_kind", "expected_outcome"),
+    [
+        ("failed", "failed"),
+        ("unavailable", "failed"),
+        ("skipped", "partial"),
+    ],
+)
+def test_history_derives_outcome_for_uniform_non_success_statuses(
+    tmp_path: Path, status_kind: str, expected_outcome: str
+) -> None:
+    db = Database(tmp_path / f"{status_kind}.db")
+    db.migrate()
+    kinds = set(BackendKind)
+    statuses = _statuses(**{status_kind: kinds})
+    result, analysis = _history_result(statuses)
+    run_id = db.begin_check(result.started_at)
+    db.complete_check(run_id, result, analysis)
+    assert db.list_check_history()[0].outcome.value == expected_outcome
 
 
 @pytest.mark.parametrize("updates", [0, 2])

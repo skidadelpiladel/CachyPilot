@@ -372,8 +372,10 @@ package-manager conflict checks atomically on the privileged side.
 - SQLite metadata and Update History storage with forward migrations. History
   records check timestamps, analysis snapshots, warnings, and explicit
   `success`, `failed`, `unavailable`, and `skipped` source statuses. Completion
-  is transactional and records are append-only after completion. History
-  persistence is not yet connected to application startup or the UI.
+  is transactional and records are immutable after completion. Startup loads
+  recent history asynchronously; completed checks are persisted in the update
+  worker and shown on the dashboard. Database errors are surfaced without
+  discarding update results.
 - Refuses to start the GUI as root.
 
 ## Not implemented yet
@@ -386,8 +388,8 @@ package-manager conflict checks atomically on the privileged side.
 - Repository synchronisation or system upgrades (`pacman -Sy`, `pacman -Syu`).
 - AUR builds or `paru`/`yay` sysupgrade operations.
 - Flatpak installation, uninstallation or updates.
-- Displaying or browsing persisted check history in the UI; user settings are
-  also not stored in SQLite.
+- Browsing full history details in a dedicated page; the dashboard shows the
+  five most recent completed checks. User settings are not stored in SQLite.
 - Automatic or scheduled background checks; checks only run when requested.
 - Service management (out of scope; CachyPilot focuses on software updates).
 
@@ -483,8 +485,9 @@ path exists.
 - **AUR execution prerequisites:** future AUR execution needs unprivileged
   source review/builds, dependency resolution against the full-system pacman
   transaction and handling of ignored packages; none of that is implemented.
-- **No persistence:** closing the application forgets the last check result,
-  any created plan and simulated preview results. Selection checkboxes live in
+- Closing the application forgets the current package selection and simulated
+  preview results. Completed check history and the source filter persist in
+  SQLite. Selection checkboxes live in
   the package-name cell; no keyboard shortcut is provided for selection.
 - **Background command duration:** update checks, backend status/version
   checks and installed-package loads run off the UI thread. Closing the window
@@ -598,5 +601,6 @@ tests/
   lists/items/metadata, wrong update sources, malformed warnings and
   installed-package/status metadata are recorded as per-backend failures
   instead of aborting the check or crashing the UI.
-- **SQLite is deliberately tiny.** One `meta` table and forward-only
-  migrations, not yet wired into startup.
+- **SQLite remains small.** Forward-only migrations support metadata and
+  asynchronous Update History persistence; full history browsing is not wired
+  into a dedicated UI page.
