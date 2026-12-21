@@ -163,14 +163,14 @@ class ExecutionPreviewDialog(QDialog):
         return self._worker is not None and self._worker.isRunning()
 
     def _update_controls(self) -> None:
-        running = self.is_running
-        self._start_button.setEnabled(not running and self._confirm_checkbox.isChecked())
-        self._cancel_button.setEnabled(running)
-        self._scenario_combo.setEnabled(not running)
-        self._confirm_checkbox.setEnabled(not running)
+        busy = self._worker is not None
+        self._start_button.setEnabled(not busy and self._confirm_checkbox.isChecked())
+        self._cancel_button.setEnabled(busy)
+        self._scenario_combo.setEnabled(not busy)
+        self._confirm_checkbox.setEnabled(not busy)
 
     def start_simulation(self) -> None:
-        if self.is_running or not self._confirm_checkbox.isChecked():
+        if self._worker is not None or not self._confirm_checkbox.isChecked():
             return
         scenario = self._scenario_combo.currentData() or "success"
         if scenario not in SIMULATION_SCENARIOS:
@@ -228,7 +228,7 @@ class ExecutionPreviewDialog(QDialog):
             )
         # Keep the control available while the worker is active: cancellation is
         # cooperative and repeated requests are safe.
-        self._cancel_button.setEnabled(self.is_running)
+        self._cancel_button.setEnabled(self._worker is not None)
 
     def _append_log(self, line: str) -> None:
         self._log.appendPlainText(line)
@@ -269,17 +269,19 @@ class ExecutionPreviewDialog(QDialog):
         self._append_log(f"error: {message}")
 
     def _on_worker_finished(self) -> None:
-        worker = self._worker
-        self._worker = None
-        if worker is not None:
-            worker.deleteLater()
-        self._update_controls()
-        if self._close_when_done:
-            self._close_when_done = False
-            self.close()
+        worker = self.sender()
+        if not isinstance(worker, ExecutionWorker):
+            return
+        if worker is self._worker:
+            self._worker = None
+            self._update_controls()
+            if self._close_when_done:
+                self._close_when_done = False
+                self.close()
+        worker.deleteLater()
 
     def closeEvent(self, event) -> None:
-        if self.is_running:
+        if self._worker is not None:
             self._close_when_done = True
             self.cancel_simulation()
             event.ignore()

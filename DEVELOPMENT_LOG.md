@@ -171,3 +171,21 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 295 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: check backend status off the UI thread`.
+
+### Completed follow-up: ExecutionPreviewDialog worker lifecycle hardening
+- **Bugs:** `_on_worker_finished` cleared/deleted whichever worker was
+  `self._worker` without checking the signal sender, so a stale `finished`
+  signal could clear a newer worker; `start_simulation` checked only
+  `isRunning()`, leaving a window before the thread actually starts (or after
+  it stops but before the queued `finished` slot runs) in which a second worker
+  could replace the first; `closeEvent`/controls used `isRunning()` instead of
+  the worker slot, allowing early close or re-enable during that window.
+- **Fix:** `start_simulation` requires no active `_worker`; `_update_controls`,
+  `cancel_simulation`, and `closeEvent` use worker-slot presence;
+  `_on_worker_finished` is sender-aware and only clears/updates controls for
+  the current worker while deleting the signaling worker.
+- **Regression tests:** duplicate-start rejection while a blocking inspector
+  runs; stale worker `finished` signal does not clear a newer worker.
+- **Verification:** `uv run pytest -q` → 297 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: harden simulated preview worker lifecycle`.

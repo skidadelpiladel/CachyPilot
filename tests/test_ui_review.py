@@ -671,6 +671,42 @@ class TestExecutionPreviewDialog:
         assert dialog.result is not None
         assert dialog.result.status is ExecutionStatus.SUCCEEDED
 
+    def test_duplicate_start_is_rejected_while_worker_is_active(self, qapp: QApplication) -> None:
+        inspector = BlockingInspector()
+        dialog = self.make_dialog(inspector=inspector)
+        dialog._confirm_checkbox.setChecked(True)
+        dialog._start_button.click()
+        try:
+            wait_until(qapp, lambda: inspector.entered.is_set() and dialog.is_running)
+            first_worker = dialog.worker
+            # Even if the confirmation flag were re-enabled programmatically, a
+            # second worker must not replace the active one.
+            dialog._confirm_checkbox.setChecked(True)
+            dialog.start_simulation()
+            assert dialog.worker is first_worker
+        finally:
+            inspector.release.set()
+        wait_until(qapp, lambda: dialog.result is not None and dialog.worker is None)
+        assert dialog.result is not None
+        assert dialog.result.status is ExecutionStatus.SUCCEEDED
+
+    def test_stale_worker_finished_signal_does_not_clear_new_worker(
+        self, qapp: QApplication
+    ) -> None:
+        from cachypilot.ui.workers import ExecutionWorker
+
+        dialog = self.make_dialog()
+        old_worker = ExecutionWorker(object(), object(), dialog)
+        old_worker.finished.connect(dialog._on_worker_finished)
+        new_worker = ExecutionWorker(object(), object(), dialog)
+        dialog._worker = new_worker
+
+        old_worker.finished.emit()
+
+        assert dialog.worker is new_worker
+        dialog._worker = None
+        new_worker.deleteLater()
+
     def test_close_while_running_requests_cancel_and_closes_when_done(
         self, qapp: QApplication
     ) -> None:
