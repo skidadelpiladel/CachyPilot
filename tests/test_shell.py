@@ -28,6 +28,13 @@ def test_validate_argv_returns_tuple() -> None:
     assert validate_argv(["echo", "hi"]) == ("echo", "hi")
 
 
+def test_validate_argv_rejects_nul_bytes() -> None:
+    with pytest.raises(ValueError, match="NUL"):
+        validate_argv(["echo", "bad\x00arg"])
+    with pytest.raises(ValueError, match="NUL"):
+        validate_argv(["/usr/bin/pacman\x00"])
+
+
 def test_real_runner_captures_stdout() -> None:
     result = SubprocessCommandRunner().run([sys.executable, "-c", "print('hello')"], timeout=30)
     assert result.ok

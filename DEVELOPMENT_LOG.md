@@ -271,3 +271,15 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 313 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: tolerate malformed os-release encoding`.
+
+### Completed follow-up: reject NUL bytes in command arguments
+- **Bug:** `validate_argv` accepted NUL bytes inside argv entries; passing such
+  an argv to `subprocess.run` raises an unchecked `ValueError` (not wrapped as
+  `CommandError`) because POSIX exec disallows embedded NULs.
+- **Fix:** `validate_argv` now rejects any argument containing `\x00` with a
+  clear `ValueError` before command execution.
+- **Regression tests:** NUL bytes in option values and executable paths are
+  rejected by `validate_argv`.
+- **Verification:** `uv run pytest -q` → 314 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: reject NUL bytes in command arguments`.

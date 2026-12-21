@@ -47,6 +47,8 @@ def validate_argv(argv: Sequence[str]) -> tuple[str, ...]:
     for argument in normalised:
         if not isinstance(argument, str):
             raise TypeError(f"argv entries must be str, got {type(argument).__name__}")
+        if "\x00" in argument:
+            raise ValueError("argv entries must not contain NUL bytes")
     return normalised
 
 
