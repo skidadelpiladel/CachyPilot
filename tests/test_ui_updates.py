@@ -184,10 +184,16 @@ class TestDashboardUpdates:
     def test_check_error_is_shown(self, qapp: QApplication) -> None:
         page = make_dashboard(qapp)
         assert page._update_error_label.isHidden()
+        page.set_check_result(make_result(sample_updates()))
+        assert page._count_labels[BackendKind.PACMAN].text() == "pacman: 1 update(s)"
         page.set_check_error("Update check failed: boom")
         assert not page._update_error_label.isHidden()
         assert "boom" in page._update_error_label.text()
         assert page._total_updates_label.text() == "Update check failed"
+        assert page._last_check_label.text() == "Last check failed"
+        assert page._count_labels[BackendKind.PACMAN].text() == "pacman: not checked"
+        source_text = page._source_labels[BackendKind.PACMAN].text()
+        assert "update(s)" not in source_text
 
     def test_check_button_emits_signal(self, qapp: QApplication) -> None:
         page = make_dashboard(qapp)

@@ -294,3 +294,18 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 317 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `test: cover exe inspection and timestamp error paths`.
+
+### Completed follow-up: clear stale dashboard state after failed checks
+- **Bug:** `DashboardPage.set_check_error` showed the failure label but kept
+  `_last_result`, old per-source update counts, old source-label check results
+  and the previous "Last check: <time>" text, so a failed check could still
+  display stale update counts as if they were current.
+- **Fix:** clear `_last_result` on check error, reset counts via
+  `_render_update_counts`, re-render source labels without stale check counts,
+  and show `Last check failed`.
+- **Regression tests:** failed dashboard check after a successful result clears
+  per-source counts, removes old source update counts, and resets last-check
+  text.
+- **Verification:** `uv run pytest -q` → 317 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: clear stale dashboard state after check failure`.

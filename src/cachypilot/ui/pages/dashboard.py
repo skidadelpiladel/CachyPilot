@@ -228,6 +228,10 @@ class DashboardPage(QWidget):
         )
 
     def set_check_error(self, message: str) -> None:
+        self._last_result = None
         self._update_error_label.setText(message)
         self._update_error_label.setVisible(True)
         self._total_updates_label.setText("Update check failed")
+        self._last_check_label.setText("Last check failed")
+        self._render_update_counts()
+        self._render_source_labels()
