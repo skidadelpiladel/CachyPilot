@@ -67,6 +67,7 @@ class MainWindow(QMainWindow):
         self._navigation.setCurrentRow(0)
         self._dashboard.check_requested.connect(self.request_update_check)
         self._packages.check_requested.connect(self.request_update_check)
+        self._packages.refresh_finished.connect(self._maybe_finish_close)
         self.statusBar().showMessage(
             "Read-only mode \u2014 package changes are not implemented yet."
         )
@@ -157,14 +158,19 @@ class MainWindow(QMainWindow):
         if worker is self._update_worker:
             self._update_worker = None
         worker.deleteLater()
-        if self._close_when_done and self._update_worker is None:
+        self._maybe_finish_close()
+
+    def _maybe_finish_close(self) -> None:
+        update_busy = self._update_worker is not None
+        if self._close_when_done and not update_busy and not self._packages.is_refreshing:
             self._close_when_done = False
             self.close()
 
     def closeEvent(self, event) -> None:
-        if self._update_worker is not None and self._update_worker.isRunning():
+        update_busy = self._update_worker is not None and self._update_worker.isRunning()
+        if update_busy or self._packages.is_refreshing:
             self._close_when_done = True
-            self.statusBar().showMessage("Finishing update check before closing\u2026")
+            self.statusBar().showMessage("Finishing background work before closing\u2026")
             event.ignore()
             return
         super().closeEvent(event)

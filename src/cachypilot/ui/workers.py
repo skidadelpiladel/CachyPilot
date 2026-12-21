@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import QThread, Signal
 
-from ..core.errors import UpdateCheckInProgressError
+from ..backends.base import Capability
+from ..core.errors import BackendError, UpdateCheckInProgressError
 from ..updates.manager import UpdateManager
 
 
@@ -27,6 +28,35 @@ class UpdateCheckWorker(QThread):
             self.failed.emit(f"Update check failed: {exc}")
         else:
             self.result_ready.emit(result)
+
+
+class InstalledPackagesWorker(QThread):
+    """Runs read-only installed-package queries off the UI thread."""
+
+    result_ready = Signal(object)
+    failed = Signal(str)
+
+    def __init__(self, backends, parent=None) -> None:
+        super().__init__(parent)
+        self._backends = tuple(backends)
+
+    def run(self) -> None:
+        packages = []
+        problems: list[str] = []
+        try:
+            for backend in self._backends:
+                try:
+                    if not backend.is_available() or not backend.supports(Capability.QUERY):
+                        continue
+                    packages.extend(backend.list_installed())
+                except BackendError as exc:
+                    problems.append(str(exc))
+                except Exception as exc:  # keep other backends usable
+                    problems.append(f"unexpected backend error: {exc}")
+        except Exception as exc:  # never let a worker crash the application
+            self.failed.emit(f"Loading installed packages failed: {exc}")
+        else:
+            self.result_ready.emit((tuple(packages), tuple(problems)))
 
 
 class ExecutionWorker(QThread):

@@ -271,7 +271,10 @@ class TestPackagesUpdatesTab:
 
         page.refresh()
 
-        assert page._table.rowCount() == 1
+        wait_until(
+            qapp,
+            lambda: page._table.rowCount() == 1 and not page.is_refreshing,
+        )
         assert page._table.item(0, 1).text() == "org.gimp.GIMP"
         summary = page._summary.text()
         assert "1 package(s)" in summary
@@ -296,8 +299,95 @@ class TestPackagesUpdatesTab:
 
         page.refresh()
 
+        wait_until(
+            qapp,
+            lambda: page._table.rowCount() == 1 and not page.is_refreshing,
+        )
         assert page._table.rowCount() == 1
         assert "unexpected backend error: backend bug" in page._summary.text()
+
+    def test_installed_refresh_runs_off_ui_thread_and_ignores_duplicates(
+        self, qapp: QApplication
+    ) -> None:
+        import threading
+
+        entered = threading.Event()
+        release = threading.Event()
+
+        class BlockingInstalledBackend(PackageBackend):
+            kind = BackendKind.PACMAN
+            _default_executable = "stub"
+
+            def __init__(self) -> None:
+                super().__init__(runner=FakeRunner(), which=make_which(["stub"]))
+                self.calls = 0
+
+            def list_installed(self) -> list[Package]:
+                self.calls += 1
+                entered.set()
+                assert release.wait(timeout=5.0)
+                return [Package("bash", "5.3.2-1", BackendKind.PACMAN)]
+
+            def list_updates(self) -> list[Update]:
+                return []
+
+        backend = BlockingInstalledBackend()
+        page = PackagesPage([backend])
+        finished: list[bool] = []
+        page.refresh_finished.connect(lambda: finished.append(True))
+
+        page.refresh()
+        try:
+            wait_until(qapp, lambda: entered.is_set())
+            assert page.is_refreshing
+            assert not page._refresh_button.isEnabled()
+            assert "Loading installed packages" in page._summary.text()
+            worker = page._installed_worker
+            page.refresh()
+            assert backend.calls == 1
+            assert page._installed_worker is worker
+        finally:
+            release.set()
+
+        wait_until(qapp, lambda: page._table.rowCount() == 1 and not page.is_refreshing)
+        assert page._table.item(0, 1).text() == "bash"
+        assert page._refresh_button.isEnabled()
+        assert finished == [True]
+
+    def test_close_waits_for_installed_packages_worker(self, qapp: QApplication) -> None:
+        import threading
+
+        entered = threading.Event()
+        release = threading.Event()
+
+        class BlockingInstalledBackend(PackageBackend):
+            kind = BackendKind.PACMAN
+            _default_executable = "stub"
+
+            def __init__(self) -> None:
+                super().__init__(runner=FakeRunner(), which=make_which(["stub"]))
+
+            def list_installed(self) -> list[Package]:
+                entered.set()
+                assert release.wait(timeout=5.0)
+                return []
+
+            def list_updates(self) -> list[Update]:
+                return []
+
+        backend = BlockingInstalledBackend()
+        window = MainWindow(backends=[backend], update_manager=UpdateManager([]))
+        window._packages.refresh()
+        try:
+            wait_until(qapp, lambda: entered.is_set())
+            window.close()
+            assert window._close_when_done is True
+            assert window._packages.is_refreshing
+        finally:
+            release.set()
+        wait_until(qapp, lambda: not window._close_when_done)
+        assert not window._packages.is_refreshing
+        assert window._packages._installed_worker is None
 
 
 class TestMainWindowUpdateChecks:

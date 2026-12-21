@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QApplication,
     QComboBox,
     QHBoxLayout,
     QHeaderView,
@@ -21,12 +20,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...backends.base import Capability, PackageBackend
-from ...core.errors import BackendError
+from ...backends.base import PackageBackend
 from ...core.models import BackendKind, Update
 from ...transactions import TransactionPlan
 from ...updates.manager import UpdateCheckResult
 from ..dialogs.transaction_review import TransactionReviewDialog
+from ..workers import InstalledPackagesWorker
 
 UPDATES_COLUMNS = ["Source", "Package", "Installed", "Available", "Remote"]
 
@@ -54,6 +53,7 @@ class PackagesPage(QWidget):
 
     check_requested = Signal()
     plan_created = Signal(object)
+    refresh_finished = Signal()
 
     def __init__(
         self,
@@ -72,6 +72,7 @@ class PackagesPage(QWidget):
         self._updating_items = False
         self._last_review_dialog: TransactionReviewDialog | None = None
         self._last_plan: TransactionPlan | None = None
+        self._installed_worker: InstalledPackagesWorker | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
@@ -375,24 +376,25 @@ class PackagesPage(QWidget):
         layout.addWidget(self._table, 1)
         return tab
 
-    def refresh(self) -> None:
-        """Query every available backend. Only read-only commands are used."""
-        packages = []
-        problems: list[str] = []
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
-        try:
-            for backend in self._backends:
-                if not backend.is_available() or not backend.supports(Capability.QUERY):
-                    continue
-                try:
-                    packages.extend(backend.list_installed())
-                except BackendError as exc:
-                    problems.append(str(exc))
-                except Exception as exc:  # keep other backends usable
-                    problems.append(f"unexpected backend error: {exc}")
-        finally:
-            QApplication.restoreOverrideCursor()
+    @property
+    def is_refreshing(self) -> bool:
+        return self._installed_worker is not None and self._installed_worker.isRunning()
 
+    def refresh(self) -> None:
+        """Query every available backend in the background (read-only only)."""
+        if self._installed_worker is not None and self._installed_worker.isRunning():
+            return
+        self._refresh_button.setEnabled(False)
+        self._summary.setText("Loading installed packages\u2026")
+        worker = InstalledPackagesWorker(self._backends, self)
+        worker.result_ready.connect(self._on_installed_ready)
+        worker.failed.connect(self._on_installed_failed)
+        worker.finished.connect(self._on_installed_worker_finished)
+        self._installed_worker = worker
+        worker.start()
+
+    def _on_installed_ready(self, payload: object) -> None:
+        packages, problems = payload  # type: ignore[misc]
         self._table.setRowCount(len(packages))
         for row, package in enumerate(packages):
             self._table.setItem(row, 0, QTableWidgetItem(package.backend.value))
@@ -403,3 +405,16 @@ class PackagesPage(QWidget):
         if problems:
             summary += " \u2014 " + "; ".join(problems)
         self._summary.setText(summary)
+
+    def _on_installed_failed(self, message: str) -> None:
+        self._summary.setText(message)
+
+    def _on_installed_worker_finished(self) -> None:
+        worker = self.sender()
+        if not isinstance(worker, InstalledPackagesWorker):
+            return
+        if worker is self._installed_worker:
+            self._installed_worker = None
+            self._refresh_button.setEnabled(True)
+            self.refresh_finished.emit()
+        worker.deleteLater()

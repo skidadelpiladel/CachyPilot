@@ -414,8 +414,9 @@ path exists.
 - **No persistence:** closing the application forgets the last check result,
   any created plan and simulated preview results. Selection checkboxes live in
   the package-name cell; no keyboard shortcut is provided for selection.
-- **Check duration:** closing the window while a check is running waits for
-  the background command to finish (bounded by its timeout) before exiting.
+- **Background command duration:** update checks and installed-package loads run
+  off the UI thread. Closing the window while one is running waits for the
+  background command to finish (bounded by its timeout) before exiting.
 
 ## Running
 

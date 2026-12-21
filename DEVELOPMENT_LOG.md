@@ -137,3 +137,20 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   signal does not clear a newer worker.
 - **Verification:** focused UI tests 16 passed; Ruff check/format clean.
 - **Commit:** `fix: guard against stale update worker cleanup`.
+
+### Completed follow-up: non-blocking installed-package refresh
+- **Bug:** `PackagesPage.refresh()` queried every backend synchronously on the
+  Qt UI thread, potentially freezing the window for each backend's full command
+  timeout (up to 60s for Flatpak).
+- **Fix:** added `InstalledPackagesWorker(QThread)` to perform read-only
+  installed-package queries off the UI thread with per-backend error isolation.
+  `PackagesPage.refresh()` now starts the worker, disables duplicate refreshes,
+  shows loading state, and updates table/summary on completion; MainWindow
+  close handling now waits for both update-check and installed-package workers.
+- **Regression tests:** offscreen test proves refresh is asynchronous, rejects
+  duplicate starts while running, delivers results/callback, and close defers
+  until the worker finishes. Updated existing refresh tests to wait for
+  background completion.
+- **Verification:** `uv run pytest -q` → 294 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: load installed packages off the UI thread`.
