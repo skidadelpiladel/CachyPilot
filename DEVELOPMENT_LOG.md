@@ -509,3 +509,10 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Added a least-privilege GitHub Actions workflow to publish `web/` to Pages
   from `feature/update-detection`, plus manual setup and expected project URL
   documentation. Pages activation and public deployment remain unverified.
+
+### Web landing page
+- Replaced the simulated browser dashboard with a static introduction to the
+  native Linux app, with source, safety, documentation, project, and download
+  sections. Download links point to the GitHub Releases page; copy states that
+  no stable binary is documented. Browser code does not access the visitor's
+  system.

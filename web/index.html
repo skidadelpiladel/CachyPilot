@@ -1,37 +1,51 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101412">
-    <title>CachyPilot — Update Overview</title>
-    <link rel="stylesheet" href="styles.css">
-    <script type="module" src="app.js"></script>
-  </head>
-  <body>
-    <div class="shell">
-      <aside class="sidebar" aria-label="Main navigation">
-        <a class="brand" href="#dashboard"><span class="brand-mark">C</span><span>CachyPilot<small>WEB DEMO</small></span></a>
-        <nav>
-          <a href="#dashboard" data-page="dashboard" class="active">◫ <span>Dashboard</span></a>
-          <a href="#packages" data-page="packages">▤ <span>Packages</span></a>
-          <a href="#review" data-page="review">✓ <span>Review</span></a>
-          <a href="#history" data-page="history">◷ <span>History</span></a>
-        </nav>
-        <div class="side-note"><span class="pulse"></span> Static demonstration<br><small>No system access</small></div>
-      </aside>
-      <main>
-        <header><div><h1 id="page-title">Dashboard</h1></div><div class="demo-pill">DEMO DATA</div></header>
-        <div class="notice" role="note">Web demonstration using deterministic sample data. It does not inspect this device.</div>
-        <section id="dashboard-page">
-          <div class="hero card"><div><span class="eyebrow">AVAILABLE UPDATES</span><div class="total" id="total">—</div><p id="analysis">Ready to review your update landscape.</p></div><button id="check-button" type="button"><span aria-hidden="true">↻</span> Simulate check</button></div>
-          <div class="source-grid" id="sources" aria-label="Update source breakdown"></div>
-          <div class="lower-grid"><section class="card analysis"><div class="section-heading"><h2>Update volume</h2><span class="badge">ANALYSIS</span></div><div class="volume"><div class="volume-number" id="volume-count">—</div><div><strong id="volume-label">—</strong><p>Volume analysis is informational and does not imply security risk.</p></div></div><div class="meter"><span id="meter-fill"></span></div><div class="meter-labels"><span>0</span><span>Review threshold · 100</span><span>200+</span></div></section>
-          <section class="card last-check"><div class="section-heading"><h2>Last check</h2><span class="check-icon">✓</span></div><strong id="last-time">Today · 09:41</strong><p id="check-state">Sample check completed</p><div class="status-line"><span class="pulse"></span> Sources responded</div></section></div>
-        </section>
-        <section id="placeholder" class="card placeholder" hidden><h2 id="placeholder-title">Packages</h2><p>This section is a development placeholder in the web demonstration.</p><span class="badge">NO LIVE PACKAGE DATA</span></section>
-        <footer>Independent web demo · Native CachyPilot remains a separate desktop application</footer>
-      </main>
-    </div>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101412">
+  <meta name="description" content="CachyPilot helps CachyOS users track and review available system updates.">
+  <title>CachyPilot — Track updates. Stay in control.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="CachyPilot home"><span class="brand-mark">C</span><span>CachyPilot</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#features">Features</a><a href="#download">Download</a><a href="#docs">Documentation</a><a href="#project">Project</a>
+    </nav>
+    <a class="nav-cta" href="https://github.com/skidadelpiladel/CachyPilot/releases">Get the app <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-copy">
+        <span class="eyebrow"><i></i> BUILT FOR CACHYOS</span>
+        <h1>Know what’s<br>ready to <em>update.</em></h1>
+        <p class="lede">CachyPilot helps CachyOS users track available system updates, review what will change, and stay in control of every next step.</p>
+        <div class="actions"><a class="button primary" href="https://github.com/skidadelpiladel/CachyPilot/releases">Download CachyPilot <span aria-hidden="true">↗</span></a><a class="button secondary" href="https://github.com/skidadelpiladel/CachyPilot">View on GitHub</a></div>
+        <p class="hero-foot">Native Linux desktop app <b>·</b> Read-only detection <b>·</b> Simulation-only execution</p>
+      </div>
+      <div class="visual" aria-label="Illustration of update sources and a review checklist" role="img">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="window"><div class="window-head"><span class="dots"><i></i><i></i><i></i></span><span>cachypilot</span><span class="window-status">● READY</span></div>
+          <div class="window-body"><div class="window-title">Update overview <span>sample UI</span></div><div class="update-total"><strong>Review</strong><span>before you act</span></div>
+            <div class="source-row"><b class="source-icon pac">P</b><span><strong>Pacman</strong><small>Repository packages</small></span><i class="tag">SOURCE</i></div>
+            <div class="source-row"><b class="source-icon aur">A</b><span><strong>AUR</strong><small>Foreign packages</small></span><i class="tag">SOURCE</i></div>
+            <div class="source-row"><b class="source-icon flat">F</b><span><strong>Flatpak</strong><small>Apps and runtimes</small></span><i class="tag">SOURCE</i></div>
+            <div class="review-line"><span>✓</span> Inspect changes before confirmation</div>
+          </div>
+        </div>
+        <span class="visual-caption">PRODUCT CONCEPT · NOT AN APP SCREENSHOT</span>
+      </div>
+    </section>
+    <section class="trust-strip"><span>THREE UPDATE SOURCES</span><b>Pacman</b><b>AUR</b><b>Flatpak</b><span>ONE CLEAR REVIEW</span></section>
+    <section class="section" id="features"><div class="section-intro"><span class="eyebrow">A CALMER UPDATE WORKFLOW</span><h2>See the picture.<br><em>Choose what happens next.</em></h2><p>One desktop view for updates across the package sources you use, with failures shown instead of hidden.</p></div>
+      <div class="feature-grid"><article class="feature"><span class="feature-number">01</span><h3>Updates, together</h3><p>Check Pacman repositories, AUR packages through paru or yay, and Flatpak apps and runtimes in one place.</p></article><article class="feature"><span class="feature-number">02</span><h3>Review with context</h3><p>Inspect package names, source, installed and available versions, warnings, and scoped Flatpak entries before planning.</p></article><article class="feature"><span class="feature-number">03</span><h3>Your confirmation matters</h3><p>Plans require explicit review and confirmation. Package installation and upgrades are not implemented; execution remains a simulation.</p></article></div>
+    </section>
+    <section class="download section" id="download"><div><span class="eyebrow">DOWNLOAD</span><h2>Get to know<br><em>CachyPilot.</em></h2><p>GitHub Releases is the canonical place for packaged builds. No stable downloadable release is currently documented; check the release page for availability.</p><a class="button primary" href="https://github.com/skidadelpiladel/CachyPilot/releases">Check GitHub Releases <span aria-hidden="true">↗</span></a></div><div class="download-card"><span class="download-symbol">↓</span><h3>Release status</h3><p>No stable binary is listed in this project documentation yet.</p><div class="rule"></div><p class="small">Supported platform: Linux · CachyOS and Arch-based distributions</p></div></section>
+    <section class="section docs" id="docs"><div class="section-heading"><div><span class="eyebrow">DOCUMENTATION</span><h2>Built in the open.</h2></div><p>Read how detection works, what is supported, and where the safety boundaries are.</p></div><div class="link-grid"><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/README.md"><span>Project README</span><b>→</b></a><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/CLANKER_COMPLIANCE.md"><span>Safety and compliance</span><b>→</b></a><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/AGENTS.md"><span>Architecture notes</span><b>→</b></a></div></section>
+    <section class="project section" id="project"><div><span class="eyebrow">THE PROJECT</span><h2>Native app.<br><em>Open development.</em></h2><p>CachyPilot is a PySide6 desktop application. This site is a static introduction, not an update manager and not connected to your machine.</p></div><div class="project-links"><a href="https://github.com/skidadelpiladel/CachyPilot">Repository <span>↗</span></a><a href="https://github.com/skidadelpiladel/CachyPilot/issues">Contribute or report an issue <span>↗</span></a><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/LICENSE">MIT License <span>↗</span></a><a href="https://github.com/skidadelpiladel/CachyPilot/commits/feature/update-detection">Changelog · commit history <span>↗</span></a></div></section>
+  </main>
+  <footer><a class="brand" href="#home"><span class="brand-mark">C</span><span>CachyPilot</span></a><span>Read-only detection. User-led decisions.</span><a href="https://github.com/skidadelpiladel/CachyPilot">GitHub ↗</a></footer>
+</body>
 </html>

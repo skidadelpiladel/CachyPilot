@@ -43,13 +43,17 @@ No new Python dependencies are needed for update detection.
 
 ## Browser demonstration
 
-The standalone static demo lives in `web/` and uses deterministic sample data;
-it never inspects the visitor's computer or runs package commands. Serve it
-locally with `python -m http.server 8000 --directory web`, then open
-`http://localhost:8000`. It has no account, backend, or connection to the
-native PySide6 application. The dashboard's check button only replays the
-sample snapshot; Packages, Review, and History are labelled placeholders.
-The sample-data test can be run with `node --test web/sample-data.test.js`.
+The static landing page in `web/` introduces the native app and links to the
+repository, documentation, and Releases. It never inspects the visitor's
+computer or runs package commands. Serve it locally with
+`python -m http.server 8000 --directory web`, then open `http://localhost:8000`.
+The site is not an update manager and is independent of the native application.
+GitHub Actions publishes `web/` to Pages on pushes to `feature/update-detection`.
+Enable it under **Settings → Pages → Build and deployment → Source → GitHub
+Actions**. The expected URL is `https://skidadelpiladel.github.io/CachyPilot/`;
+deployment is confirmed only after the workflow succeeds and the URL loads.
+No stable downloadable build is currently documented. Test the static page
+with `node --test web/sample-data.test.js`.
 
 GitHub Actions publishes `web/` to GitHub Pages when changes are pushed to
 `feature/update-detection`. Enable it manually under **Settings → Pages → Build
