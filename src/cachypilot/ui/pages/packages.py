@@ -394,7 +394,9 @@ class PackagesPage(QWidget):
         worker.start()
 
     def _on_installed_ready(self, payload: object) -> None:
-        packages, problems = payload  # type: ignore[misc]
+        if not isinstance(payload, tuple) or len(payload) != 2:
+            return
+        packages, problems = payload
         self._table.setRowCount(len(packages))
         for row, package in enumerate(packages):
             self._table.setItem(row, 0, QTableWidgetItem(package.backend.value))

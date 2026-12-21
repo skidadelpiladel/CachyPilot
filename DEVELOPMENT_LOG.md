@@ -154,3 +154,20 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 294 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: load installed packages off the UI thread`.
+
+### Completed follow-up: non-blocking dashboard backend status checks
+- **Bug:** `DashboardPage.refresh()` called `backend.status()` for every
+  backend synchronously, running each `--version` command on the UI thread
+  during startup and on "Refresh system info" (up to 10s timeout each).
+- **Fix:** added `BackendStatusWorker(QThread)` with per-backend failure
+  isolation; dashboard caches `BackendStatus` snapshots, shows "checking
+  status…" until results arrive, disables duplicate refreshes, and updates
+  labels without querying commands from the UI thread. MainWindow close
+  handling now also waits for the status worker.
+- **Regression tests:** offscreen test proves constructor/refresh returns while
+  a blocking status query runs off-thread, shows checking state, ignores
+  duplicate refresh, and renders returned status; existing dashboard tests wait
+  deterministically for status results. Added defensive payload checks.
+- **Verification:** `uv run pytest -q` → 295 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: check backend status off the UI thread`.

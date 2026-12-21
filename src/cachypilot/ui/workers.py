@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QThread, Signal
 
-from ..backends.base import Capability
+from ..backends.base import BackendStatus, Capability
 from ..core.errors import BackendError, UpdateCheckInProgressError
 from ..updates.manager import UpdateManager
 
@@ -28,6 +28,32 @@ class UpdateCheckWorker(QThread):
             self.failed.emit(f"Update check failed: {exc}")
         else:
             self.result_ready.emit(result)
+
+
+class BackendStatusWorker(QThread):
+    """Gathers backend availability/version status without blocking the UI."""
+
+    result_ready = Signal(object)
+
+    def __init__(self, backends, parent=None) -> None:
+        super().__init__(parent)
+        self._backends = tuple(backends)
+
+    def run(self) -> None:
+        statuses: list[BackendStatus] = []
+        for backend in self._backends:
+            try:
+                statuses.append(backend.status())
+            except Exception as exc:  # isolate unexpected backend failures
+                statuses.append(
+                    BackendStatus(
+                        kind=backend.kind,
+                        available=False,
+                        executable=None,
+                        detail=f"status check failed: {exc}",
+                    )
+                )
+        self.result_ready.emit(tuple(statuses))
 
 
 class InstalledPackagesWorker(QThread):

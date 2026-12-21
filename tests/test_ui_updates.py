@@ -10,7 +10,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from cachypilot.backends import discover_backends
-from cachypilot.backends.base import PackageBackend
+from cachypilot.backends.base import BackendStatus, PackageBackend
 from cachypilot.backends.flatpak import FlatpakBackend
 from cachypilot.backends.pacman import PacmanBackend
 from cachypilot.core.errors import CommandError
@@ -101,6 +101,15 @@ def wait_until(app: QApplication, predicate: Callable[[], bool], timeout: float 
     raise AssertionError("condition was not met before timeout")
 
 
+def make_dashboard(qapp: QApplication) -> DashboardPage:
+    page = DashboardPage(fake_backends())
+    wait_until(
+        qapp,
+        lambda: not page.is_refreshing_status and page._status_worker is None,
+    )
+    return page
+
+
 class BlockingBackend(PackageBackend):
     """Backend that records calls and blocks until released."""
 
@@ -133,7 +142,7 @@ class FailingManager:
 
 class TestDashboardUpdates:
     def test_checking_state_disables_button(self, qapp: QApplication) -> None:
-        page = DashboardPage(fake_backends())
+        page = make_dashboard(qapp)
         assert page._check_button.isEnabled()
         assert page._total_updates_label.text() == "Updates not checked yet"
 
@@ -146,7 +155,7 @@ class TestDashboardUpdates:
         assert page._total_updates_label.text() == "Updates not checked yet"
 
     def test_displays_counts_errors_and_timestamp(self, qapp: QApplication) -> None:
-        page = DashboardPage(fake_backends())
+        page = make_dashboard(qapp)
         result = make_result(
             sample_updates(),
             failed={BackendKind.FLATPAK: "flatpak is not installed"},
@@ -167,13 +176,13 @@ class TestDashboardUpdates:
         assert "1 update(s)" in page._source_labels[BackendKind.PACMAN].text()
 
     def test_no_updates_state(self, qapp: QApplication) -> None:
-        page = DashboardPage(fake_backends())
+        page = make_dashboard(qapp)
         page.set_check_result(make_result([]))
         assert page._total_updates_label.text() == "No updates available"
         assert page._count_labels[BackendKind.PACMAN].text() == "pacman: 0 update(s)"
 
     def test_check_error_is_shown(self, qapp: QApplication) -> None:
-        page = DashboardPage(fake_backends())
+        page = make_dashboard(qapp)
         assert page._update_error_label.isHidden()
         page.set_check_error("Update check failed: boom")
         assert not page._update_error_label.isHidden()
@@ -181,11 +190,62 @@ class TestDashboardUpdates:
         assert page._total_updates_label.text() == "Update check failed"
 
     def test_check_button_emits_signal(self, qapp: QApplication) -> None:
-        page = DashboardPage(fake_backends())
+        page = make_dashboard(qapp)
         emitted: list[bool] = []
         page.check_requested.connect(lambda: emitted.append(True))
         page._check_button.click()
         assert emitted == [True]
+
+    def test_status_refresh_runs_off_ui_thread(self, qapp: QApplication) -> None:
+        import threading
+
+        entered = threading.Event()
+        release = threading.Event()
+
+        class BlockingStatusBackend(PackageBackend):
+            kind = BackendKind.PACMAN
+            _default_executable = "stub"
+
+            def __init__(self) -> None:
+                super().__init__(runner=FakeRunner(), which=make_which(["stub"]))
+                self.status_calls = 0
+
+            def status(self) -> BackendStatus:
+                self.status_calls += 1
+                entered.set()
+                assert release.wait(timeout=5.0)
+                return BackendStatus(
+                    kind=BackendKind.PACMAN,
+                    available=True,
+                    executable="/usr/bin/pacman",
+                    version="Pacman v7.1.0",
+                )
+
+            def list_installed(self) -> list[Package]:
+                return []
+
+            def list_updates(self) -> list[Update]:
+                return []
+
+        backend = BlockingStatusBackend()
+        page = DashboardPage([backend])
+        try:
+            wait_until(qapp, lambda: entered.is_set())
+            assert page.is_refreshing_status
+            assert not page._refresh_button.isEnabled()
+            assert "checking status" in page._source_labels[BackendKind.PACMAN].text()
+            page.refresh()
+            assert backend.status_calls == 1
+        finally:
+            release.set()
+        wait_until(
+            qapp,
+            lambda: not page.is_refreshing_status and page._status_worker is None,
+        )
+        assert page._refresh_button.isEnabled()
+        label = page._source_labels[BackendKind.PACMAN].text()
+        assert "available" in label
+        assert "Pacman v7.1.0" in label
 
 
 class TestPackagesUpdatesTab:

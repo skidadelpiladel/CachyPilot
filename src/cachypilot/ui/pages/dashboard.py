@@ -15,17 +15,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...backends.base import PackageBackend
+from ...backends.base import BackendStatus, PackageBackend
 from ...core.models import BackendKind
 from ...system.info import SystemInfo, detect_system_info
 from ...updates.manager import UpdateCheckResult
 from ..widgets.status_card import StatusCard
+from ..workers import BackendStatusWorker
 
 
 class DashboardPage(QWidget):
     """Read-only overview of the system, package sources and available updates."""
 
     check_requested = Signal()
+    refresh_finished = Signal()
 
     def __init__(
         self,
@@ -38,6 +40,8 @@ class DashboardPage(QWidget):
         self._backends = list(backends)
         self._system_info = system_info
         self._last_result: UpdateCheckResult | None = None
+        self._backend_statuses: dict[BackendKind, BackendStatus] = {}
+        self._status_worker: BackendStatusWorker | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
@@ -93,9 +97,9 @@ class DashboardPage(QWidget):
         self._check_button = QPushButton("Check for Updates", self)
         self._check_button.clicked.connect(self.check_requested.emit)
         actions.addWidget(self._check_button)
-        refresh = QPushButton("Refresh system info", self)
-        refresh.clicked.connect(self.refresh)
-        actions.addWidget(refresh)
+        self._refresh_button = QPushButton("Refresh system info", self)
+        self._refresh_button.clicked.connect(self.refresh)
+        actions.addWidget(self._refresh_button)
         actions.addStretch(1)
         layout.addLayout(actions)
 
@@ -114,6 +118,10 @@ class DashboardPage(QWidget):
 
         self.refresh()
 
+    @property
+    def is_refreshing_status(self) -> bool:
+        return self._status_worker is not None and self._status_worker.isRunning()
+
     def refresh(self) -> None:
         self._system_info = detect_system_info()
         info = self._system_info
@@ -122,6 +130,34 @@ class DashboardPage(QWidget):
         self._host_card.set_value(info.hostname)
         self._arch_card.set_value(info.architecture)
         self._render_source_labels()
+        if not self._backends:
+            return
+        if self._status_worker is not None and self._status_worker.isRunning():
+            return
+        self._refresh_button.setEnabled(False)
+        worker = BackendStatusWorker(self._backends, self)
+        worker.result_ready.connect(self._on_statuses_ready)
+        worker.finished.connect(self._on_status_worker_finished)
+        self._status_worker = worker
+        worker.start()
+
+    def _on_statuses_ready(self, statuses: object) -> None:
+        if not isinstance(statuses, tuple):
+            return
+        self._backend_statuses = {
+            status.kind: status for status in statuses if isinstance(status, BackendStatus)
+        }
+        self._render_source_labels()
+
+    def _on_status_worker_finished(self) -> None:
+        worker = self.sender()
+        if not isinstance(worker, BackendStatusWorker):
+            return
+        if worker is self._status_worker:
+            self._status_worker = None
+            self._refresh_button.setEnabled(True)
+            self.refresh_finished.emit()
+        worker.deleteLater()
 
     def _render_source_labels(self) -> None:
         result = self._last_result
@@ -129,7 +165,10 @@ class DashboardPage(QWidget):
             label = self._source_labels.get(backend.kind)
             if label is None:
                 continue
-            status = backend.status()
+            status = self._backend_statuses.get(backend.kind)
+            if status is None:
+                label.setText(f"{backend.kind.value}: checking status\u2026")
+                continue
             if status.available:
                 version = f" \u2014 {status.version}" if status.version else ""
                 detail = f" ({status.detail})" if status.detail else ""
