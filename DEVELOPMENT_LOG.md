@@ -1,0 +1,64 @@
+# CachyPilot Development Log
+
+Chronological record of completed tasks, decisions, bugs, test results,
+limitations and commits. Keep entries concise; do not duplicate old details.
+
+## 2026-12-21 — Baseline and initial read-only foundation
+- Commit `0d0ce84` (`feat: scaffold read-only PySide6 foundation`) established
+  the `src/` package, system info, argv-only shell runner, minimal backends,
+  SQLite store, PySide6 shell, tests and README on branch
+  `feature/update-detection`.
+- All package access is read-only; mutating backend methods raise
+  `BackendMutationNotSupported`; GUI refuses effective UID 0.
+
+## 2026-12-21 — Update detection, review/planning and simulated execution (prior work, initially uncommitted)
+- Implemented read-only update detection across pacman (`checkupdates`), AUR
+  helpers (`paru`/`yay -Qua`) and Flatpak (`system` and `user` installations),
+  with per-source statuses, partial-failure warnings, ANSI stripping and
+  identity `(source, package_id, installation)`.
+- Added selection validation and non-executable `TransactionPlan` creation:
+  explicit confirmation, freshness window, full-system pacman enforcement,
+  source/availability checks, Flatpak scope validation, AUR/ignored/partial
+  warnings.
+- Added simulation-only execution layer: `ExecutionService`, explicit
+  confirmation boundary, freshness and timestamp checks, process-inspection
+  outcomes, in-process execution lock, cancellation lifecycle, backend result
+  validation, structured errors/progress/logging, and
+  `SimulatedExecutionBackend`.
+- Added GUI transaction review and clearly labelled **SIMULATION ONLY** preview
+  with background worker, cancellation and close-while-running handling.
+- Milestone 4.1 audit hardening (F1–F8): service-owned max age and clock-skew
+  tolerance; cancellation armed before validation and honored through
+  finalization; fail-closed process inspection (`clear`/`conflicts`/`incomplete`)
+  with `/proc` edge-case handling; process-wide in-process lock; Flatpak scope
+  enforcement in planning and execution; exact simulated-backend type allowlist
+  and result validation; expanded tests/static isolation checks; README
+  corrections and `UpdateManager` key annotation fix.
+- Verified before this session: 276 tests passing; Ruff lint/format and
+  `uv lock --check` clean. Work remained uncommitted at session start; this
+  session reviews and commits it in coherent history.
+
+## 2026-12-21 — Autonomous session start: permanent files and baseline verification
+- Read repository, README, code, tests and Git state (branch
+  `feature/update-detection`; HEAD `0d0ce84`; remote `origin` public but empty
+  at start; no staged changes; prior milestone files modified/untracked).
+- Re-ran baseline checks without modifications: `uv run pytest -q` → 276 passed;
+  `ruff check .` clean; `ruff format --check .` clean; `uv lock --check` clean.
+- Fetched official Clanker rules from `https://clanker.hackclub.com/` and
+  confirmed public repository status via GitHub API (`private: false`).
+- Created permanent files: `AGENTS.md`, `CLANKER_COMPLIANCE.md`,
+  `DEVELOPMENT_LOG.md`. Clanker statuses are evidence-based; human actions and
+  unverified items are explicitly marked. No fabricated screenshots or Hackatime
+  evidence.
+- Identified first follow-up fixes (to implement after committing the verified
+  prior work in coherent commits):
+  1. Backend installed-package queries can raise raw `CommandError` that
+     `PackagesPage.refresh` does not catch (`BackendError` only), risking an
+     unhandled GUI exception on command launch/timeout failure.
+  2. `ExecutionService` backend-result validation does not validate `log`/
+     `messages` container contents or timezone compatibility; malformed results
+     could escape as uncaught exceptions instead of structured
+     `invalid_backend_result` failures.
+  3. Further review: Flatpak stale warnings on unavailable executable, planning
+     future-timestamp validation, GUI robustness/accessibility, update detection
+     coverage and distribution/licensing prep.
