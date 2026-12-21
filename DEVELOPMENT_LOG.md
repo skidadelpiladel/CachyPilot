@@ -387,3 +387,20 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 325 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate installed package and status metadata`.
+
+### Completed follow-up: validate planning clocks and result timestamps
+- **Bug:** `validate_selection`/`create_transaction_plan` performed age and
+  future-timestamp arithmetic directly on `now`, `max_age` and update-result
+  timestamps. Naive/non-datetime values raised raw `TypeError`, invalid
+  max-age values could silently produce misleading staleness, and results with
+  `finished_at` before `started_at` were accepted during planning.
+- **Fix:** planning now validates that clocks and result timestamps are
+  timezone-aware datetimes, `finished_at` does not precede `started_at`, and
+  `max_age` is a positive timedelta. Violations become validation errors, so
+  plan creation raises `InvalidSelectionError` instead of leaking raw errors.
+- **Regression tests:** naive/non-datetime clocks, malformed result timestamps,
+  non-positive/non-timedelta max ages and inverted result timestamps are
+  rejected with typed errors during selection validation/planning.
+- **Verification:** `uv run pytest -q` → 327 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate planning clocks and result timestamps`.

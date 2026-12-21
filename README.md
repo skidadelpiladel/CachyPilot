@@ -142,9 +142,10 @@ time.
   descriptive, non-executable object with no execution method or command path.
 - Validation blocks empty selections, unknown/stale selection keys,
   conflicting selection of the same package ID from multiple sources, partial
-  pacman selections, check results older than 15 minutes, invalid/missing
-  Flatpak installation scopes, and selected sources whose backend is
-  unavailable or whose check failed. Warnings cover
+  pacman selections, check results older than 15 minutes, malformed
+  clocks/timestamps or non-positive maximum age, inconsistent result
+  timestamps, invalid/missing Flatpak installation scopes, and selected sources
+  whose backend is unavailable or whose check failed. Warnings cover
   full-system pacman scope, AUR build/dependency caveats, ignored AUR packages,
   Flatpak scoping, missing/unselected repository updates and incomplete or
   unavailable sources.

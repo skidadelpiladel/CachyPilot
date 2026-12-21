@@ -39,6 +39,17 @@ def _format_age(delta: timedelta) -> str:
     return f"{seconds}s"
 
 
+def _is_aware_datetime(value: object) -> bool:
+    """Return whether ``value`` is a valid timezone-aware datetime."""
+    if not isinstance(value, datetime):
+        return False
+    try:
+        offset = value.utcoffset()
+    except Exception:
+        return False
+    return value.tzinfo is not None and offset is not None
+
+
 def _normalize_keys(
     selected: Iterable[Update | SelectionKey],
 ) -> tuple[list[SelectionKey], list[str]]:
@@ -129,23 +140,40 @@ def validate_selection(
     warnings: list[str] = []
     unavailable_sources: list[BackendKind] = []
 
+    input_errors: list[str] = []
+    if not _is_aware_datetime(reference):
+        input_errors.append("Current time must be a timezone-aware datetime.")
+    if not isinstance(max_age, timedelta):
+        input_errors.append("Maximum result age must be a timedelta.")
+    elif max_age <= timedelta(0):
+        input_errors.append("Maximum result age must be positive.")
+    if not _is_aware_datetime(result.started_at) or not _is_aware_datetime(result.finished_at):
+        input_errors.append("Update result timestamps must be timezone-aware datetimes.")
+    elif result.finished_at < result.started_at:
+        input_errors.append(
+            "Update result timestamps are inconsistent: finished_at precedes started_at."
+        )
+    errors.extend(input_errors)
+
     keys, malformed = _normalize_keys(selected)
     if malformed:
         errors.append("Selection contains invalid update identifiers.")
 
-    stale = result.age(now=reference) > max_age
-    if stale:
-        errors.append(
-            "Update results are stale "
-            f"({_format_age(result.age(now=reference))} old, limit {_format_age(max_age)}); "
-            "run Check for Updates again before creating a plan."
-        )
-    if result.finished_at > reference + CLOCK_SKEW_TOLERANCE:
-        stale = True
-        errors.append(
-            "Update result timestamp is in the future; "
-            "run Check for Updates again before creating a plan."
-        )
+    stale = False
+    if not input_errors:
+        stale = result.age(now=reference) > max_age
+        if stale:
+            errors.append(
+                "Update results are stale "
+                f"({_format_age(result.age(now=reference))} old, limit {_format_age(max_age)}); "
+                "run Check for Updates again before creating a plan."
+            )
+        if result.finished_at > reference + CLOCK_SKEW_TOLERANCE:
+            stale = True
+            errors.append(
+                "Update result timestamp is in the future; "
+                "run Check for Updates again before creating a plan."
+            )
 
     by_key = {update.key: update for update in result.updates}
     requested = set(keys)

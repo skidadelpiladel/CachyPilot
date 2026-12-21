@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -526,6 +527,56 @@ class TestTransactionPlanning:
         with pytest.raises(StaleUpdateResultError, match="future"):
             create_transaction_plan(
                 result, ALL_KEYS, confirmed=True, backends=make_backends(), now=NOW
+            )
+
+    def test_malformed_clock_timestamps_and_max_age_are_rejected(self) -> None:
+        naive = NOW.replace(tzinfo=None)
+        for bad_now in (naive, "not-a-datetime"):
+            validation = validate_selection(
+                make_result(),
+                ALL_KEYS,
+                backends=make_backends(),
+                now=bad_now,  # type: ignore[arg-type]
+            )
+            assert not validation.is_valid
+            assert any("timezone-aware datetime" in error for error in validation.errors)
+            with pytest.raises(InvalidSelectionError, match="timezone-aware datetime"):
+                create_transaction_plan(
+                    make_result(),
+                    ALL_KEYS,
+                    confirmed=True,
+                    backends=make_backends(),
+                    now=bad_now,  # type: ignore[arg-type]
+                )
+
+        bad_start = replace(make_result(), started_at=naive)
+        validation = validate_selection(bad_start, ALL_KEYS, backends=make_backends(), now=NOW)
+        assert not validation.is_valid
+        assert any("timezone-aware datetime" in error for error in validation.errors)
+
+        for bad_max_age in (timedelta(0), timedelta(seconds=-1), "15m"):
+            with pytest.raises(InvalidSelectionError, match="Maximum result age"):
+                create_transaction_plan(
+                    make_result(),
+                    ALL_KEYS,
+                    confirmed=True,
+                    backends=make_backends(),
+                    now=NOW,
+                    max_age=bad_max_age,  # type: ignore[arg-type]
+                )
+
+    def test_result_with_finished_before_started_is_rejected(self) -> None:
+        result = replace(make_result(), started_at=NOW + timedelta(seconds=1), finished_at=NOW)
+        validation = validate_selection(result, ALL_KEYS, backends=make_backends(), now=NOW)
+        assert not validation.is_valid
+        assert any("finished_at precedes started_at" in error for error in validation.errors)
+        with pytest.raises(InvalidSelectionError, match="precedes"):
+            create_transaction_plan(
+                result,
+                ALL_KEYS,
+                confirmed=True,
+                backends=make_backends(),
+                now=NOW,
             )
 
     def test_small_clock_skew_within_tolerance_is_accepted(self) -> None:
