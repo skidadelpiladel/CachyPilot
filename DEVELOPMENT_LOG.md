@@ -534,3 +534,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   install/upgrade/launch/removal tests, plus Node/native/lint/format/lock jobs.
 - Added `RELEASE_READINESS.md` separating local archive verification from
   pending CI container results and unsupported AppImage/repository claims.
+- **CI repair:** run `50779122696` failed pytest collection on Ubuntu because
+  PySide6 could not load `libEGL.so.1`. The checks job now installs `libegl1`
+  before pytest; the Arch package job and its passing package checks are
+  unchanged. A follow-up Actions run is required to confirm the fix.

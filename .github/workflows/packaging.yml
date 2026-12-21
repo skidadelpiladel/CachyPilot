@@ -36,6 +36,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - name: Install Qt runtime library for PySide6
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libegl1
       - run: node --test web/sample-data.test.js
       - run: uv run pytest -q
       - run: uv run ruff check .
