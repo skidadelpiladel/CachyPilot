@@ -58,6 +58,10 @@ must be bundled and tested across supported distributions. A future build
 should use linuxdeploy with its Qt plugin in a pinned, reproducible Linux build
 environment, verify plugin loading and host-library compatibility, and test
 the produced artifact before claiming support. No AppImage has been built.
+See [release readiness](RELEASE_READINESS.md) for verified and outstanding
+packaging checks. The packaging workflow builds in an ephemeral Arch Linux
+container and uploads the package as a workflow artifact; it does not publish
+a release.
 
 ## Browser demonstration
 

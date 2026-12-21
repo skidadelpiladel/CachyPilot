@@ -1,0 +1,97 @@
+name: Package and test CachyPilot
+
+on:
+  push:
+    branches: [feature/update-detection]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "web/**"
+      - "packaging/**"
+      - ".github/workflows/packaging.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "web/**"
+      - "packaging/**"
+      - ".github/workflows/packaging.yml"
+      - "pyproject.toml"
+      - "uv.lock"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: node --test web/sample-data.test.js
+      - run: uv run pytest -q
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv lock --check
+
+  arch-package:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pin package source to tested revision
+        run: sed -i "s/#branch=feature-update-detection/#commit=${GITHUB_SHA}/" packaging/arch/PKGBUILD
+      - name: Install build and runtime dependencies in disposable container
+        run: yes | pacman -Syu git python pyside6 flatpak pacman-contrib
+      - name: Prepare unprivileged package builder
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+      - name: Build package
+        working-directory: packaging/arch
+        run: yes | runuser -u builder -- makepkg -f
+      - name: Inspect archive paths and metadata
+        working-directory: packaging/arch
+        run: |
+          package=$(find . -maxdepth 1 -name '*.pkg.tar.zst' -print -quit)
+          test -n "$package"
+          bsdtar -tf "$package" | grep -Fx usr/bin/cachypilot
+          bsdtar -tf "$package" | grep -Fx usr/share/applications/cachypilot.desktop
+          bsdtar -xOf "$package" .PKGINFO | grep -E '^depend = (python|pyside6)'
+      - name: Test install, upgrade, launch, and removal in container
+        working-directory: packaging/arch
+        run: |
+          cp PKGBUILD PKGBUILD.previous
+          sed -i "s/pkgrel=1/pkgrel=0/" PKGBUILD
+          yes | runuser -u builder -- makepkg -f
+          previous=$(find . -maxdepth 1 -name 'cachypilot-0.1.0-0-any.pkg.tar.zst' -print -quit)
+          yes | pacman -U "$previous"
+          cp "$GITHUB_WORKSPACE/packaging/arch/PKGBUILD.previous" PKGBUILD
+          yes | runuser -u builder -- makepkg -f
+          current=$(find . -maxdepth 1 -name 'cachypilot-0.1.0-1-any.pkg.tar.zst' -print -quit)
+          yes | pacman -U "$current"
+          pacman -Q cachypilot | grep '0.1.0-1'
+          useradd --create-home --shell /bin/bash app-test
+          install -d -o app-test -g app-test /tmp/cachypilot-xdg
+          set +e
+          runuser -u app-test -- env HOME=/home/app-test XDG_DATA_HOME=/tmp/cachypilot-xdg QT_QPA_PLATFORM=offscreen timeout 3 cachypilot
+          result=$?
+          set -e
+          test "$result" -eq 124
+          test -f /tmp/cachypilot-xdg/cachypilot/cachypilot.db
+          test -f /usr/share/applications/cachypilot.desktop
+          yes | pacman -R cachypilot
+          test -f /tmp/cachypilot-xdg/cachypilot/cachypilot.db
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cachypilot-arch-package
+          path: packaging/arch/*.pkg.tar.zst
+          if-no-files-found: error

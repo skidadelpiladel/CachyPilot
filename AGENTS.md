@@ -42,6 +42,8 @@ Architecture:
 - `packaging/arch/`: distribution packaging. Use system Python and PySide6,
   keep user XDG data outside package-owned paths, and do not claim AppImage or
   repository availability without a built and tested artifact.
+- Packaging install/upgrade/remove tests must run in a disposable Arch
+  environment; never modify the developer host package database.
 
 ## Coding conventions
 

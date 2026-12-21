@@ -528,3 +528,9 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   launcher, modules, license and desktop entry. Installation/removal was not
   run because no isolated pacman root is available. Node test 1 passed; native
   pytest 363 passed; Ruff, formatting, lock check and diff check passed.
+
+### Package CI and release readiness
+- Added an Arch-container workflow for build, archive metadata inspection,
+  install/upgrade/launch/removal tests, plus Node/native/lint/format/lock jobs.
+- Added `RELEASE_READINESS.md` separating local archive verification from
+  pending CI container results and unsupported AppImage/repository claims.
