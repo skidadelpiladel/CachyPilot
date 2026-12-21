@@ -83,7 +83,7 @@ jobs:
           pkgname=$(sed -n 's/^pkgname=//p' PKGBUILD)
           pkgver=$(sed -n 's/^pkgver=//p' PKGBUILD)
           pkgrel=$(sed -n 's/^pkgrel=//p' PKGBUILD)
-          git show 35c0de7:packaging/arch/PKGBUILD > PKGBUILD.previous
+          runuser -u builder -- git show 35c0de7:packaging/arch/PKGBUILD > PKGBUILD.previous
           mkdir previous-build
           cp PKGBUILD.previous previous-build/PKGBUILD
           chown -R builder:builder previous-build

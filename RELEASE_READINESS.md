@@ -8,8 +8,10 @@
   versioned application commit; the final CI result is pending.
 - The first candidate workflow run passed checks and package build/archive
   inspection, but its upgrade test failed because the Arch container lacked
-  Git before checkout. The workflow has been corrected and must pass again
-  before release readiness is confirmed.
+  Git before checkout. A second run passed checks and archive inspection but
+  failed when root Git rejected the builder-owned checkout. The old PKGBUILD
+  lookup now runs as the builder; the next workflow result must pass before
+  release readiness is confirmed.
 - The package is for Arch Linux/CachyOS only; it is not a universal Linux
   binary. The landing-page download link leads to GitHub Releases, where the
   package becomes available only after a release is published.

@@ -567,5 +567,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - First 0.1.1 workflow run `50815402629` passed the checks job and package
   build/archive inspection, but the Arch lifecycle step failed because the
   container checkout had fallen back to an archive without Git history. The
-  workflow now installs Git before full-history checkout; a confirming run is
-  pending.
+  workflow now installs Git before full-history checkout. Follow-up run
+  `50815794276` passed checks and package build/archive inspection, then failed
+  when root Git rejected the builder-owned checkout as dubious ownership. The
+  previous PKGBUILD lookup now runs as the unprivileged builder; confirmation
+  is pending.
