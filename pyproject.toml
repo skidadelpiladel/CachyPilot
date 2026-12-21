@@ -1,0 +1,38 @@
+[project]
+name = "cachypilot"
+version = "0.1.0"
+description = "Read-only system inspection and update-oriented package overview for CachyOS"
+readme = "README.md"
+requires-python = ">=3.14"
+license = { text = "MIT" }
+dependencies = [
+    "PySide6>=6.12",
+]
+
+[project.scripts]
+cachypilot = "cachypilot.app:main"
+
+[build-system]
+requires = ["uv_build>=0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.14",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["cachypilot"]

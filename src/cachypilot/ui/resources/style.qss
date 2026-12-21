@@ -1,0 +1,150 @@
+/* CachyPilot - dark neutral theme */
+
+QWidget {
+    background-color: #14161a;
+    color: #e6e8eb;
+    font-size: 14px;
+}
+
+QMainWindow,
+QStackedWidget {
+    background-color: #14161a;
+}
+
+#Sidebar {
+    background-color: #0e1013;
+    border-right: 1px solid #22262d;
+}
+
+#AppName {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+#AppTagline,
+#Hint {
+    color: #8b929c;
+    font-size: 12px;
+}
+
+#PageTitle {
+    font-size: 22px;
+    font-weight: 700;
+    padding-bottom: 4px;
+}
+
+#StatusCard {
+    background-color: #1b1e24;
+    border: 1px solid #262b33;
+    border-radius: 8px;
+}
+
+#CardTitle {
+    color: #7f8896;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+#CardValue {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#SourceRow {
+    color: #c6ccd4;
+    font-family: "JetBrains Mono", "Fira Code", monospace;
+    font-size: 12px;
+}
+
+#Navigation {
+    background-color: transparent;
+    outline: 0;
+}
+
+#Navigation::item {
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: #b8bfc9;
+}
+
+#Navigation::item:hover {
+    background-color: #1b1e24;
+}
+
+#Navigation::item:selected {
+    background-color: #1f6feb;
+    color: #ffffff;
+}
+
+QPushButton {
+    background-color: #1f242c;
+    border: 1px solid #2d333d;
+    border-radius: 6px;
+    padding: 8px 14px;
+}
+
+QPushButton:hover {
+    background-color: #262c36;
+}
+
+QPushButton:pressed {
+    background-color: #1a1f26;
+}
+
+QGroupBox {
+    border: 1px solid #262b33;
+    border-radius: 8px;
+    margin-top: 12px;
+    padding: 14px 12px 10px 12px;
+    font-weight: 600;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 4px;
+    color: #9aa3af;
+}
+
+QTableWidget {
+    background-color: #1b1e24;
+    alternate-background-color: #191c21;
+    border: 1px solid #262b33;
+    border-radius: 8px;
+    gridline-color: #22262d;
+    selection-background-color: #1f6feb;
+}
+
+QHeaderView::section {
+    background-color: #17191e;
+    color: #9aa3af;
+    border: none;
+    border-bottom: 1px solid #262b33;
+    padding: 8px;
+    font-weight: 600;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    width: 10px;
+    margin: 2px;
+}
+
+QScrollBar::handle:vertical {
+    background: #2f3540;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QStatusBar {
+    background-color: #0e1013;
+    color: #8b929c;
+    border-top: 1px solid #22262d;
+}
