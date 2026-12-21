@@ -105,6 +105,9 @@ class ProcProcessInspector:
         try:
             exe = os.readlink(entry / "exe")
         except OSError:
+            # Reading another user's /proc/<pid>/exe commonly fails in an
+            # unprivileged inspector; treat it as best-effort fallback rather
+            # than making every scan incomplete.
             exe = ""
         if exe:
             matched = self._match_name(os.path.basename(exe))

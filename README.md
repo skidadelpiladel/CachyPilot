@@ -221,11 +221,15 @@ Before a backend is invoked, `ExecutionService.prepare()` requires and checks:
    lines, executable paths and `comm` names for `pacman`, `yay`, `paru`,
    `flatpak`, `flatpak-system-helper`, `packagekitd`, `pamac-daemon`, plus the
    `/var/lib/pacman/db.lck` lock path. Long names are matched against Linux's
-   15-character truncated `comm`; zombies are ignored. The inspection returns
-   an explicit outcome: clear, conflicts present, or incomplete. A missing or
-   unreadable `/proc` path, unreadable process metadata or an unreadable lock
-   path makes inspection incomplete and blocks execution rather than being
-   treated as "no conflicts". A present pacman lock is reported conservatively
+   15-character truncated `comm`; zombies are ignored. Executable-path and
+   `comm` reads are best-effort fallbacks when `cmdline` is unavailable; an
+   unreadable `/proc/<pid>/exe` for another user's process is expected for an
+   unprivileged inspector and is not treated as a failure on its own. The
+   inspection returns an explicit outcome: clear, conflicts present, or
+   incomplete. A missing or unreadable `/proc` path, unreadable process
+   `stat`/`cmdline`/`comm`, or an unreadable lock path makes inspection
+   incomplete and blocks execution rather than being treated as
+   "no conflicts". A present pacman lock is reported conservatively
    because it may be an active transaction or a stale lock; CachyPilot never
    deletes it. Inspection is a snapshot and is not atomic with execution.
 7. **Process-wide in-process execution lock**: one non-blocking lock is shared
@@ -446,6 +450,10 @@ uv run ruff format --check .
 uv lock --check
 ```
 
+## License
+
+CachyPilot is released under the MIT License. See [LICENSE](LICENSE).
+
 ## Project structure
 
 ```
@@ -480,7 +488,7 @@ src/cachypilot/
     store.py                   # SQLite migrations and key/value metadata
   ui/
     main_window.py             # sidebar, pages, background check orchestration
-    workers.py                 # QThread update-check and execution workers
+    workers.py                 # QThread status, package, update and execution workers
     dialogs/transaction_review.py  # detailed review + explicit confirmation
     dialogs/execution_preview.py   # clearly labelled simulated execution preview
     pages/dashboard.py         # system, source status and update summary

@@ -189,3 +189,20 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 297 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: harden simulated preview worker lifecycle`.
+
+### Completed follow-up: standalone MIT license and inspection documentation
+- **Issue:** `pyproject.toml` declared MIT metadata, but the repository lacked
+  a root `LICENSE` file, making open-source terms less explicit.
+- **Change:** added standard MIT `LICENSE` (Copyright 2026 skidadelpiladel),
+  linked it from README, updated worker description, and refreshed Clanker
+  compliance evidence for requirement #3.
+- **Process-inspection clarification:** `ProcProcessInspector` intentionally
+  ignores unreadable `/proc/<pid>/exe` symlinks. Unprivileged inspection of
+  other users' processes routinely fails there, so treating it as incomplete
+  would cause constant false incomplete scans (and block simulation). `stat`,
+  `cmdline`, `comm` and lock-path read failures still make inspection
+  incomplete explicitly. Added a code comment and corrected the README
+  conflict-inspection description to match.
+- **Verification:** `uv run pytest -q` → 297 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `docs: add MIT license and clarify process inspection`.

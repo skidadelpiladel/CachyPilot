@@ -52,9 +52,9 @@ Compliance is never claimed without evidence.
   `https://api.github.com/repos/skidadelpiladel/CachyPilot` returned
   `"private": false`, `"visibility": "public"`, URL
   `https://github.com/skidadelpiladel/CachyPilot`. `pyproject.toml` declares
-  MIT license metadata. (A standalone `LICENSE` file is not present yet.)
-- **Remaining:** Consider adding a `LICENSE` file and GitHub description to make
-  open-source status clearer (not required to prove public visibility).
+  MIT license metadata and the root `LICENSE` file contains the MIT text.
+- **Remaining:** Optionally add a GitHub repository description to make the
+  project purpose clearer (not required to prove public visibility).
 - **Human action:** No for visibility; optional metadata improvement.
 
 ### 4. README present
