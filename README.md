@@ -124,6 +124,19 @@ time.
   the window stays responsive. A second request while a check is active is
   ignored.
 
+### Update Intelligence
+
+- The dashboard analyses total detected updates across pacman, AUR and Flatpak.
+  At 100 updates it recommends review; at 200 it calls out the large-batch
+  threshold. These thresholds are configurable through the pure analysis API,
+  and large volume alone is explicitly not evidence of danger.
+- Security advisory coverage is currently unavailable: no trusted advisory
+  provider is integrated. This is shown as unknown, never as “no advisories.”
+  High-priority and urgent recommendations require verified, traceable advisory
+  evidence and are not generated from package names.
+- Analysis is informational only and preserves explicit confirmation and
+  simulation-only execution safeguards.
+
 ### Update review and transaction planning
 
 - In **Available Updates**, each package row has a checkbox. Selecting any

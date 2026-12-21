@@ -21,6 +21,8 @@ Architecture:
   Mutating methods must fail loudly (`BackendMutationNotSupported`).
 - `src/cachypilot/updates/`: `UpdateManager` aggregation, per-source status,
   warnings, deduplication by `(source, package_id, installation)`.
+  Evidence-aware update-volume analysis lives here; advisory-based priority
+  requires a trusted provider and must never be inferred from package names.
 - `src/cachypilot/transactions/`: pure validation and non-executable
   `TransactionPlan` creation. No shell imports or command execution.
 - `src/cachypilot/execution/`: execution contracts, freshness/plan validation,

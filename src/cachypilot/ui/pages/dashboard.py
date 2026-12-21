@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 from ...backends.base import BackendStatus, PackageBackend
 from ...core.models import BackendKind
 from ...system.info import SystemInfo, detect_system_info
-from ...updates.manager import UpdateCheckResult
+from ...updates import UpdateCheckResult, analyse_updates
 from ..widgets.status_card import StatusCard
 from ..workers import BackendStatusWorker
 
@@ -85,6 +85,11 @@ class DashboardPage(QWidget):
         self._last_check_label.setObjectName("Hint")
         self._last_check_label.setWordWrap(True)
         updates_layout.addWidget(self._last_check_label)
+
+        self._intelligence_label = QLabel("Update analysis appears after a check.", updates)
+        self._intelligence_label.setObjectName("Hint")
+        self._intelligence_label.setWordWrap(True)
+        updates_layout.addWidget(self._intelligence_label)
 
         self._update_error_label = QLabel("", updates)
         self._update_error_label.setObjectName("ErrorText")
@@ -226,6 +231,10 @@ class DashboardPage(QWidget):
             f"Last check: {finished_local.strftime('%Y-%m-%d %H:%M:%S %Z')} "
             f"({result.duration_seconds:.1f} s)"
         )
+        analysis = analyse_updates(result)
+        self._intelligence_label.setText(
+            f"Recommendation: {analysis.recommendation.value.capitalize()}. {analysis.explanation}"
+        )
 
     def set_check_error(self, message: str) -> None:
         self._last_result = None
@@ -233,5 +242,9 @@ class DashboardPage(QWidget):
         self._update_error_label.setVisible(True)
         self._total_updates_label.setText("Update check failed")
         self._last_check_label.setText("Last check failed")
+        self._intelligence_label.setText(
+            "Update analysis unavailable because the update check failed. "
+            "Security advisory data is also unavailable."
+        )
         self._render_update_counts()
         self._render_source_labels()

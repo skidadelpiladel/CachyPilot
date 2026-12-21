@@ -3,6 +3,16 @@
 Chronological record of completed tasks, decisions, bugs, test results,
 limitations and commits. Keep entries concise; do not duplicate old details.
 
+## 2026-12-21 — Initial Update Intelligence
+- Added pure, configurable total-volume analysis: 100 updates recommends review;
+  200 identifies a large batch and recommends review. Explanations clarify that
+  volume alone does not indicate danger. Dashboard displays the result.
+- Advisory coverage explicitly distinguishes unavailable from checked with no
+  matching advisories. No advisory provider is integrated; high-priority and
+  urgent levels therefore require future verified evidence and are not emitted.
+- Added threshold, malformed input, source failure and advisory coverage tests.
+  Full suite: 357 passed; Ruff, formatting and lock checks clean.
+
 ## 2026-12-21 — Repository audit and startup database initialization
 - Audited package discovery/backends, update aggregation, execution, UI workers,
   persistence, docs and tests. Highest-impact safe gap: the implemented SQLite
