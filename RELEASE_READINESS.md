@@ -6,6 +6,10 @@
   Update Check History lifecycle integration.
 - The 0.1.1 package is not published yet. PKGBUILD source is pinned to the
   versioned application commit; the final CI result is pending.
+- The first candidate workflow run passed checks and package build/archive
+  inspection, but its upgrade test failed because the Arch container lacked
+  Git before checkout. The workflow has been corrected and must pass again
+  before release readiness is confirmed.
 - The package is for Arch Linux/CachyOS only; it is not a universal Linux
   binary. The landing-page download link leads to GitHub Releases, where the
   package becomes available only after a release is published.

@@ -564,3 +564,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   package. PKGBUILD source is pinned to the 0.1.1 application source commit
   `bd73af73b6828294091296259ec979003671e1ea`. CI verification for the 0.1.1
   candidate is pending.
+- First 0.1.1 workflow run `50815402629` passed the checks job and package
+  build/archive inspection, but the Arch lifecycle step failed because the
+  container checkout had fallen back to an archive without Git history. The
+  workflow now installs Git before full-history checkout; a confirming run is
+  pending.
