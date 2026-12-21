@@ -145,6 +145,7 @@ class FlatpakBackend(PackageBackend):
         """
         executable = self.executable
         if executable is None:
+            self._set_last_warnings(())
             raise UpdateToolUnavailableError("flatpak is not installed")
 
         updates: list[Update] = []

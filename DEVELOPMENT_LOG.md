@@ -97,3 +97,14 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   `ruff format --check .` clean (56 files); `uv lock --check` clean; static
   forbidden-token scan only matched safety tests/comments.
 - **Commit:** `fix: harden execution backend result validation`.
+
+### Completed follow-up: stale Flatpak warnings on unavailable tool
+- **Bug:** `FlatpakBackend.list_updates()` raised `UpdateToolUnavailableError`
+  before clearing `last_warnings`, so a prior partial-check warning could be
+  re-read as belonging to the failed later check.
+- **Fix:** clear `last_warnings` before the missing-executable check.
+- **Regression test:** list with a partial warning, then make the executable
+  disappear and assert warnings are empty after the typed failure.
+- **Verification:** full suite → 290 passed (including planner fix below);
+  Ruff lint/format and lock check clean.
+- **Commit:** `fix: clear stale Flatpak warnings when tool is unavailable`.

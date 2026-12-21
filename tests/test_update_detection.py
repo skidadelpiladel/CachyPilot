@@ -461,6 +461,28 @@ class TestFlatpakUpdateDetection:
             self.backend(fake_runner, available=False).list_updates()
         assert fake_runner.calls == []
 
+    def test_missing_flatpak_clears_stale_warnings(self, fake_runner: FakeRunner) -> None:
+        available = make_which(["flatpak"])
+
+        def which(name: str) -> str | None:
+            return available(name)
+
+        backend = FlatpakBackend(runner=fake_runner, which=which)
+        register_flatpak(fake_runner, "system", installed_rc=1, installed_err="system error")
+        register_flatpak(
+            fake_runner,
+            "user",
+            installed="org.videolan.VLC/x86_64/stable\t3.0.20\n",
+            updates="app/org.videolan.VLC/x86_64/stable\torg.videolan.VLC\tVLC\t3.0.21\tflathub\n",
+        )
+        backend.list_updates()
+        assert backend.last_warnings
+
+        available = make_which([])
+        with pytest.raises(UpdateToolUnavailableError, match="flatpak is not installed"):
+            backend.list_updates()
+        assert backend.last_warnings == ()
+
     def test_lists_system_and_user_updates(self, fake_runner: FakeRunner) -> None:
         register_flatpak(
             fake_runner,
