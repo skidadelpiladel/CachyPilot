@@ -12,6 +12,9 @@
   `cachypilot-arch-package` is available from that run.
 - The 0.1.1 package is not published as a GitHub Release; no 0.1.1 release or
   tag was created.
+- GitHub confirms the published 0.1.0 prerelease asset is
+  `cachypilot-0.1.0-0-any.pkg.tar.zst`. The latest workflow change uses that
+  exact prior package revision in its upgrade test; its rerun is pending.
 - No manual 0.1.1 hardware test has been reported. The prior laptop result
   only covers the 0.1.0 artifact.
 - The package is for Arch Linux/CachyOS only; it is not a universal Linux

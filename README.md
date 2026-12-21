@@ -54,6 +54,10 @@ it is not a universal Linux package. No official repository or AUR package
 exists, and the 0.1.1 package has not been published as a GitHub Release. No
 project icon is available yet.
 
+The currently published [0.1.0 prerelease](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.0)
+provides `cachypilot-0.1.0-0-any.pkg.tar.zst`. This is the previous package
+version and does not include the 0.1.1 Update History integration.
+
 When the 0.1.1 release is published, download
 `cachypilot-0.1.1-1-any.pkg.tar.zst` from its GitHub Releases page and install
 it as a normal user with `sudo pacman -U ./cachypilot-0.1.1-1-any.pkg.tar.zst`.

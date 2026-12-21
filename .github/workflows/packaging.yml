@@ -86,6 +86,7 @@ jobs:
           runuser -u builder -- git show 35c0de7:packaging/arch/PKGBUILD > PKGBUILD.previous
           mkdir previous-build
           cp PKGBUILD.previous previous-build/PKGBUILD
+          sed -i 's/^pkgrel=1$/pkgrel=0/' previous-build/PKGBUILD
           chown -R builder:builder previous-build
           previous=$(cd previous-build && runuser -u builder -- makepkg -f >/dev/null && find "$PWD" -maxdepth 1 -name '*.pkg.tar.zst' -print -quit)
           yes | pacman -U "$previous"

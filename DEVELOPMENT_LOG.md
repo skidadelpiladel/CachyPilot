@@ -574,3 +574,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   inspected the 0.1.1 package, upgraded from the 0.1.0 package, launched as an
   unprivileged user, confirmed XDG history creation and preservation on
   removal, and uploaded the `cachypilot-arch-package` artifact.
+- GitHub release metadata confirms the published 0.1.0 prerelease asset is
+  `cachypilot-0.1.0-0-any.pkg.tar.zst`. The landing page and README now
+  distinguish that available prior prerelease from unpublished 0.1.1; the
+  Arch workflow now upgrades from the exact 0.1.0 package revision. A rerun is
+  pending for this final workflow change.
