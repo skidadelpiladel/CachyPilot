@@ -404,3 +404,19 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 327 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate planning clocks and result timestamps`.
+
+### Completed follow-up: require strict enum and boolean backend result flags
+- **Bug:** `ExecutionService._validate_backend_result` checked top-level status
+  with set membership and identity later. Because `ExecutionStatus` is a
+  `StrEnum`, a raw string `"succeeded"` passed the status set check while every
+  `is ExecutionStatus.*` branch was skipped, allowing a non-enum status through
+  validation. Similarly, integer `1` passed the simulated-marker comparison
+  against `True`. Malformed results could therefore avoid structured failure.
+- **Fix:** validate the top-level status with `isinstance(..., ExecutionStatus)`
+  and require the simulated marker to be an actual `bool` before comparing it.
+- **Regression tests:** parametrized malformed result cases now include a raw
+  string status with valid entries and integer `1` for the simulated flag; both
+  become structured `invalid_backend_result` failures.
+- **Verification:** `uv run pytest -q` → 329 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: require strict execution result flags`.

@@ -352,8 +352,12 @@ class ExecutionService:
         """Return a reason when a backend result is malformed, else ``None``."""
         if not isinstance(backend_result, ExecutionResult):
             return "backend did not return an ExecutionResult"
+        if not isinstance(backend_result.simulated, bool):
+            return "simulated flag must be a bool"
         if backend_result.simulated != self.is_simulated:
             return "simulated flag does not match the configured backend mode"
+        if not isinstance(backend_result.status, ExecutionStatus):
+            return f"invalid status {backend_result.status!r}"
         if backend_result.status not in {
             ExecutionStatus.SUCCEEDED,
             ExecutionStatus.FAILED,

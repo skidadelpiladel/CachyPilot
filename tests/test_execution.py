@@ -1199,6 +1199,15 @@ class TestBackendAndResultValidation:
             lambda execution, result: make_execution_result(
                 execution, status=ExecutionStatus.RUNNING
             ),
+            lambda execution, result: make_execution_result(
+                execution,
+                status="succeeded",  # type: ignore[arg-type]
+                entry_status=ExecutionStatus.SUCCEEDED,
+            ),
+            lambda execution, result: make_execution_result(
+                execution,
+                simulated=1,  # type: ignore[arg-type]
+            ),
             lambda execution, result: make_execution_result(execution, total=99),
             lambda execution, result: make_execution_result(execution, completed=True),
             lambda execution, result: make_execution_result(execution, entries=()),
