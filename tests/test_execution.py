@@ -503,6 +503,52 @@ class TestPlanImmutabilityAndValidation:
             service.execute(request)
         assert not service.is_running
 
+    @pytest.mark.parametrize(
+        ("mutator", "message"),
+        [
+            (
+                lambda plan: replace(plan, entries=("not-an-update",)),
+                "entries must be a tuple of Update",
+            ),
+            (
+                lambda plan: replace(plan, entries=list(plan.entries)),
+                "entries must be a tuple of Update",
+            ),
+            (
+                lambda plan: replace(plan, warnings=("ok", 3)),
+                "warnings must be a tuple of strings",
+            ),
+            (
+                lambda plan: replace(plan, warnings=["not", "a", "tuple"]),
+                "warnings must be a tuple of strings",
+            ),
+            (
+                lambda plan: replace(plan, full_system_upgrade=1),
+                "full_system_upgrade must be a bool",
+            ),
+        ],
+    )
+    def test_malformed_plan_metadata_is_rejected(self, mutator, message) -> None:
+        result = make_result()
+        plan = mutator(make_plan(result))
+        request = ExecutionRequest.create(plan, result, make_backends(), confirmed=True, now=NOW)
+        with pytest.raises(InvalidExecutionRequestError, match=message):
+            make_service().prepare(request)
+
+    @pytest.mark.parametrize("bad_backends", ([object()], "not-a-sequence"))
+    def test_malformed_request_backends_are_rejected(self, bad_backends) -> None:
+        result = make_result()
+        plan = make_plan(result)
+        request = ExecutionRequest.create(
+            plan,
+            result,
+            bad_backends,  # type: ignore[arg-type]
+            confirmed=True,
+            now=NOW,
+        )
+        with pytest.raises(InvalidExecutionRequestError, match="PackageBackend"):
+            make_service().prepare(request)
+
     def test_plan_from_different_result_is_rejected(self) -> None:
         result = make_result()
         plan = make_plan(result)

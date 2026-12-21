@@ -11,6 +11,7 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
+from ..backends.base import PackageBackend
 from ..core.errors import (
     ConcurrentPackageManagerError,
     ConfirmationRequiredError,
@@ -171,6 +172,28 @@ class ExecutionService:
             raise InvalidExecutionRequestError("request does not contain a TransactionPlan")
         if not isinstance(result, UpdateCheckResult):
             raise InvalidExecutionRequestError("request does not contain an UpdateCheckResult")
+        if not isinstance(request.backends, tuple) or not all(
+            isinstance(backend, PackageBackend) for backend in request.backends
+        ):
+            raise InvalidExecutionRequestError(
+                "ExecutionRequest.backends must be a tuple of PackageBackend instances."
+            )
+        if not isinstance(plan.entries, tuple) or not all(
+            isinstance(entry, Update) for entry in plan.entries
+        ):
+            raise InvalidExecutionRequestError(
+                "Transaction plan entries must be a tuple of Update objects."
+            )
+        if not isinstance(plan.warnings, tuple) or not all(
+            isinstance(warning, str) for warning in plan.warnings
+        ):
+            raise InvalidExecutionRequestError(
+                "Transaction plan warnings must be a tuple of strings."
+            )
+        if not isinstance(plan.full_system_upgrade, bool):
+            raise InvalidExecutionRequestError(
+                "Transaction plan full_system_upgrade must be a bool."
+            )
 
         if request.now is not None:
             _require_aware_datetime("ExecutionRequest.now", request.now)

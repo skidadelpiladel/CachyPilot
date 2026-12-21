@@ -420,3 +420,20 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 329 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: require strict execution result flags`.
+
+### Completed follow-up: validate plan and request structure before execution
+- **Bug:** `ExecutionService.prepare` assumed `request.backends` contained
+  `PackageBackend` instances and that plan entries/warnings/full-system flag had
+  the declared types. A malformed plan entry raised a raw `AttributeError`
+  during key validation, and malformed backend lists could raise unexpectedly
+  inside planner validation instead of a typed execution error.
+- **Fix:** validate before timestamp/selection checks that request backends are
+  a tuple of `PackageBackend` instances, plan entries are a tuple of `Update`
+  objects, plan warnings are a tuple of strings, and `full_system_upgrade` is a
+  boolean; violations raise `InvalidExecutionRequestError`.
+- **Regression tests:** non-Update/list plan entries, non-string/list warnings,
+  integer full-system flags, non-backend backend items and string backend
+  sequences are all rejected with typed errors.
+- **Verification:** `uv run pytest -q` → 336 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate plan and request structure`.

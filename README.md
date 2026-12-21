@@ -198,7 +198,9 @@ currently runs only a dry-run simulation.
 
 ### Pre-execution safety validation
 
-Before a backend is invoked, `ExecutionService.prepare()` requires and checks:
+Before a backend is invoked, `ExecutionService.prepare()` first validates
+request/plan structure (backend instances, `Update` plan entries, warning
+strings and boolean full-system flag), then requires and checks:
 
 1. **Explicit confirmation at execution time** (`confirmed=True`), separate
    from the earlier plan-creation confirmation.
