@@ -408,11 +408,14 @@ path exists.
 - **Process conflict detection:** `/proc` matching (cmdline, executable and
   truncated `comm`) and the pacman lock path are best-effort snapshots and can
   race with a process starting immediately afterwards. Missing/unreadable
-  `/proc` or lock metadata is reported as an incomplete inspection and blocks
-  execution. A present pacman lock may be active or stale and is never deleted
-  automatically. This Python inspector is not sufficient for future real
-  execution; a future privileged helper must repeat locking and conflict checks
-  atomically on the privileged side.
+  `/proc` directories or `stat`/`cmdline`/`comm` metadata, and unreadable lock
+  metadata, are reported as an incomplete inspection and block execution;
+  unreadable `/proc/<pid>/exe` symlinks are best-effort because unprivileged
+  inspection of other users' processes commonly fails there. A present pacman
+  lock may be active or stale and is never deleted automatically. This Python
+  inspector is not sufficient for future real execution; a future privileged
+  helper must repeat locking and conflict checks atomically on the privileged
+  side.
 - **AUR execution prerequisites:** future AUR execution needs unprivileged
   source review/builds, dependency resolution against the full-system pacman
   transaction and handling of ignored packages; none of that is implemented.

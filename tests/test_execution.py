@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import os
 import threading
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -489,6 +490,18 @@ class TestPlanImmutabilityAndValidation:
         service = make_service(clock=lambda: NOW.replace(tzinfo=None))
         with pytest.raises(InvalidExecutionRequestError, match="service clock"):
             service.prepare(make_request())
+
+    def test_execute_rejects_malformed_timestamp_as_typed_error(self) -> None:
+        result = make_result()
+        plan = make_plan(result)
+        bad_result = replace(result, finished_at=NOW.replace(tzinfo=None))
+        request = ExecutionRequest.create(
+            plan, bad_result, make_backends(), confirmed=True, now=NOW
+        )
+        service = make_service()
+        with pytest.raises(InvalidExecutionRequestError, match="timezone-aware datetime"):
+            service.execute(request)
+        assert not service.is_running
 
     def test_plan_from_different_result_is_rejected(self) -> None:
         result = make_result()
@@ -1475,6 +1488,49 @@ class TestProcessInspector:
         ).inspect()
         assert inspection.outcome is InspectionOutcome.INCOMPLETE
         assert any("process state" in problem for problem in inspection.problems)
+
+    def test_unreadable_exe_is_best_effort_not_incomplete(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        proc = tmp_path / "proc"
+        proc.mkdir()
+        entry = self.make_proc_entry(
+            proc, "208", cmdline=b"", comm="firefox", exe_target="/usr/bin/firefox"
+        )
+        original_readlink = os.readlink
+
+        def deny(path) -> str:
+            if Path(path) == entry / "exe":
+                raise PermissionError("exe denied for other user")
+            return original_readlink(path)
+
+        monkeypatch.setattr(os, "readlink", deny)
+        inspection = ProcProcessInspector(
+            proc_root=proc, lock_files=(tmp_path / "no.lck",)
+        ).inspect()
+        assert inspection.outcome is InspectionOutcome.CLEAR
+        assert inspection.problems == ()
+        assert inspection.conflicts == ()
+
+    def test_conflict_detected_by_cmdline_even_when_exe_unreadable(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        proc = tmp_path / "proc"
+        proc.mkdir()
+        entry = self.make_proc_entry(proc, "209", cmdline=b"/usr/bin/pacman\x00-Qn", comm="wrapper")
+
+        def deny(path) -> str:
+            if Path(path) == entry / "exe":
+                raise PermissionError("exe denied")
+            raise AssertionError(f"unexpected readlink of {path}")
+
+        monkeypatch.setattr(os, "readlink", deny)
+        inspection = ProcProcessInspector(
+            proc_root=proc, lock_files=(tmp_path / "no.lck",)
+        ).inspect()
+        assert inspection.outcome is InspectionOutcome.CONFLICTS
+        assert inspection.conflicts == ("pacman",)
+        assert inspection.problems == ()
 
     def test_unreadable_lock_path_is_incomplete(self, tmp_path: Path, monkeypatch) -> None:
         proc = tmp_path / "proc"

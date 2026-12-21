@@ -88,8 +88,8 @@ Compliance is never claimed without evidence.
 ### 7. Application works
 - **Required:** Shipped project has to work.
 - **Status:** VERIFIED (read-only/simulation scope)
-- **Evidence:** `uv run pytest` passed 276 tests; Ruff lint/format and lock checks
-  passed at session baseline. Application is an explicitly read-only update
+- **Evidence:** `uv run pytest` passed 317 tests; Ruff lint/format and lock
+  checks passed at last update. Application is an explicitly read-only update
   manager; real package execution is intentionally unimplemented and clearly
   labelled simulation-only. Manual/visual desktop verification still needed
   before release claim.

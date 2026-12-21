@@ -283,3 +283,14 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 314 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: reject NUL bytes in command arguments`.
+
+### Completed follow-up: regression coverage for inspected edge cases
+- **Change:** added tests proving `ExecutionService.execute()` surfaces
+  malformed timestamps as typed `InvalidExecutionRequestError` and releases the
+  process lock; added `ProcProcessInspector` tests proving unreadable
+  `/proc/<pid>/exe` is not marked incomplete while cmdline conflicts are still
+  detected when `exe` cannot be read. Refreshed README limitation wording and
+  Clanker compliance test evidence (317 tests).
+- **Verification:** `uv run pytest -q` → 317 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `test: cover exe inspection and timestamp error paths`.
