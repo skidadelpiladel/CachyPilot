@@ -4,8 +4,8 @@
 
 - Version metadata is being advanced from 0.1.0 to 0.1.1 to include the
   Update Check History lifecycle integration.
-- The 0.1.1 package is not published yet. Its source pin and CI result must be
-  verified after the final feature-branch commits.
+- The 0.1.1 package is not published yet. PKGBUILD source is pinned to the
+  versioned application commit; the final CI result is pending.
 - The package is for Arch Linux/CachyOS only; it is not a universal Linux
   binary. The landing-page download link leads to GitHub Releases, where the
   package becomes available only after a release is published.

@@ -561,4 +561,6 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   published. No release or tag was created.
 - Updated the Arch workflow to inspect the installed module, stylesheet,
   desktop entry, and license, and to exercise an upgrade from the 0.1.0
-  package. CI verification for the 0.1.1 candidate is pending.
+  package. PKGBUILD source is pinned to the 0.1.1 application source commit
+  `bd73af73b6828294091296259ec979003671e1ea`. CI verification for the 0.1.1
+  candidate is pending.

@@ -11,7 +11,7 @@ optdepends=('pacman-contrib: Pacman update detection'
             'paru: AUR update detection'
             'yay: AUR update detection'
             'flatpak: Flatpak update detection')
-source=("cachypilot::git+https://github.com/skidadelpiladel/CachyPilot.git#commit=f821030eb0845e10094b9ab6b40763ce8b9b1a52")
+source=("cachypilot::git+https://github.com/skidadelpiladel/CachyPilot.git#commit=bd73af73b6828294091296259ec979003671e1ea")
 sha256sums=('SKIP')
 
 package() {
