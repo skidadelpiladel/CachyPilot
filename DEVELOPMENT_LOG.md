@@ -14,6 +14,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   README reflects that behavior. Added ordering regression test.
 - Verification: focused 8 tests; full suite 338 passed; Ruff and format clean;
   `uv lock --check` clean.
+- Additional database audit found `sqlite3.executescript` implicitly commits,
+  defeating rollback across multiple schema migrations. Migrations now execute
+  statement-by-statement inside an explicit transaction; a two-migration failure
+  test proves schema and version roll back together. Full suite: 339 passed;
+  Ruff, format and lock checks clean.
 
 ## 2026-12-21 — Baseline and initial read-only foundation
 - Commit `0d0ce84` (`feat: scaffold read-only PySide6 foundation`) established

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,28 @@ def test_migrate_is_idempotent(tmp_path: Path) -> None:
     db.set_meta("note", "kept")
     db.migrate()
     assert db.get_meta("note") == "kept"
+
+
+def test_migrate_rolls_back_all_changes_when_a_migration_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = Database(tmp_path / "test.db")
+    monkeypatch.setattr(
+        "cachypilot.database.store.MIGRATIONS",
+        {1: "CREATE TABLE first_table (value TEXT);", 2: "INVALID SQL;"},
+    )
+
+    with pytest.raises(sqlite3.OperationalError, match='near "INVALID"'):
+        db.migrate()
+
+    assert db.schema_version() == 0
+    with db.session() as connection:
+        assert (
+            connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'first_table'"
+            ).fetchone()
+            is None
+        )
 
 
 def test_meta_roundtrip_and_default(tmp_path: Path) -> None:

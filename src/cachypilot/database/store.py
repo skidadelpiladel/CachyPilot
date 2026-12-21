@@ -60,11 +60,14 @@ class Database:
     def migrate(self) -> int:
         """Apply pending migrations and return the resulting schema version."""
         with self.session() as connection:
+            connection.execute("BEGIN")
             current = int(connection.execute("PRAGMA user_version").fetchone()[0])
             for version in sorted(MIGRATIONS):
                 if version <= current:
                     continue
-                connection.executescript(MIGRATIONS[version])
+                for statement in MIGRATIONS[version].split(";"):
+                    if statement.strip():
+                        connection.execute(statement)
                 connection.execute(f"PRAGMA user_version = {int(version)}")
                 current = version
         return current
