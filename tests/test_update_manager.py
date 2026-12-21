@@ -165,7 +165,7 @@ def test_malformed_backend_update_list_is_isolated() -> None:
 
     class MixedItemsBackend(StubBackend):
         def list_updates(self):
-            return [update("bash", BackendKind.PACMAN), "not-an-update"]
+            return [update("spotify", BackendKind.AUR), "not-an-update"]
 
     backends = [
         NonListBackend(BackendKind.PACMAN, [update("bash", BackendKind.PACMAN)]),
@@ -186,6 +186,60 @@ def test_malformed_backend_update_list_is_isolated() -> None:
     assert "non-Update" in (aur_status.error or "")
     flatpak_status = result.status_for(BackendKind.FLATPAK)
     assert flatpak_status is not None and flatpak_status.ok
+
+
+def test_malformed_update_metadata_and_source_mismatch_are_isolated() -> None:
+    wrong_source = Update(
+        package_id="bash",
+        name="bash",
+        installed_version="1.0",
+        available_version="2.0",
+        source=BackendKind.PACMAN,
+    )
+    bad_name = Update(
+        package_id="spotify",
+        name=None,  # type: ignore[arg-type]
+        installed_version="1.0",
+        available_version="2.0",
+        source=BackendKind.AUR,
+    )
+    backends = [
+        StubBackend(BackendKind.AUR, [wrong_source]),
+        StubBackend(BackendKind.FLATPAK, [bad_name]),
+        StubBackend(BackendKind.PACMAN, [update("vlc", BackendKind.PACMAN)]),
+    ]
+
+    result = UpdateManager(backends).check_updates()
+
+    assert [item.name for item in result.updates] == ["vlc"]
+    aur_status = result.status_for(BackendKind.AUR)
+    flatpak_status = result.status_for(BackendKind.FLATPAK)
+    pacman_status = result.status_for(BackendKind.PACMAN)
+    assert aur_status is not None and not aur_status.ok
+    assert "does not match backend kind" in (aur_status.error or "")
+    assert flatpak_status is not None and not flatpak_status.ok
+    assert "Update.name must be a string" in (flatpak_status.error or "")
+    assert pacman_status is not None and pacman_status.ok
+    assert pacman_status.update_count == 1
+
+
+def test_malformed_backend_warnings_are_isolated() -> None:
+    class BadWarningsBackend(StubBackend):
+        @property
+        def last_warnings(self):
+            return None
+
+    result = UpdateManager(
+        [
+            BadWarningsBackend(BackendKind.AUR, [update("spotify", BackendKind.AUR)]),
+            StubBackend(BackendKind.PACMAN, [update("bash", BackendKind.PACMAN)]),
+        ]
+    ).check_updates()
+
+    assert [item.name for item in result.updates] == ["bash"]
+    aur_status = result.status_for(BackendKind.AUR)
+    assert aur_status is not None and not aur_status.ok
+    assert "warnings must be a sequence of strings" in (aur_status.error or "")
 
 
 def test_duplicate_updates_are_removed() -> None:

@@ -66,6 +66,37 @@ class UpdateCheckResult:
         return self.age(now=now) > max_age
 
 
+def _validate_update(backend_kind: BackendKind, update: object) -> Update:
+    """Validate one update returned by a backend before aggregating it."""
+    if not isinstance(update, Update):
+        raise TypeError(f"backend returned a non-Update item ({type(update).__name__})")
+    for field_name in (
+        "package_id",
+        "name",
+        "installed_version",
+        "available_version",
+        "repository",
+        "installation",
+    ):
+        value = getattr(update, field_name)
+        if not isinstance(value, str):
+            raise TypeError(f"Update.{field_name} must be a string, got {type(value).__name__}")
+    if not isinstance(update.ignored, bool):
+        raise TypeError(f"Update.ignored must be a bool, got {type(update.ignored).__name__}")
+    if not isinstance(update.source, BackendKind):
+        raise TypeError(f"Update.source is not a BackendKind ({type(update.source).__name__})")
+    if update.source is not backend_kind:
+        raise TypeError(
+            f"Update source {update.source.value!r} does not match backend kind "
+            f"{backend_kind.value!r}"
+        )
+    if not update.package_id.strip():
+        raise TypeError("Update.package_id must not be blank")
+    if not update.name.strip():
+        raise TypeError("Update.name must not be blank")
+    return update
+
+
 class UpdateManager:
     """Runs a read-only update check against every backend.
 
@@ -114,13 +145,16 @@ class UpdateManager:
                             f"backend returned {type(found).__name__}, expected a list of Updates"
                         )
                     for update in found:
-                        if not isinstance(update, Update):
-                            raise TypeError(
-                                f"backend returned a non-Update item ({type(update).__name__})"
-                            )
-                        if update.key in collected or update.key in new_entries:
+                        validated_update = _validate_update(backend.kind, update)
+                        if validated_update.key in collected or validated_update.key in new_entries:
                             continue
-                        new_entries[update.key] = update
+                        new_entries[validated_update.key] = validated_update
+                    raw_warnings = getattr(backend, "last_warnings", ())
+                    if not isinstance(raw_warnings, (tuple, list)) or not all(
+                        isinstance(warning, str) for warning in raw_warnings
+                    ):
+                        raise TypeError("backend warnings must be a sequence of strings")
+                    warnings = tuple(raw_warnings)
                 except BackendError as exc:
                     statuses.append(
                         BackendCheckStatus(
@@ -152,7 +186,7 @@ class UpdateManager:
                         ok=True,
                         update_count=accepted,
                         duration_seconds=time.monotonic() - backend_started,
-                        warnings=tuple(getattr(backend, "last_warnings", ())),
+                        warnings=warnings,
                     )
                 )
 

@@ -337,3 +337,21 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 319 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate backend status snapshots`.
+
+### Completed follow-up: validate update metadata and backend warnings
+- **Bug:** `UpdateManager.check_updates` only checked that backend items were
+  `Update` instances. Malformed field types (for example `name=None`) crashed
+  later outside the per-backend guard during result sorting, aborting the whole
+  check and discarding healthy backends. Updates whose `source` did not match
+  the queried backend were accepted and misattributed, and malformed
+  `last_warnings` metadata could also escape the guard.
+- **Fix:** added `_validate_update` to enforce string metadata, boolean
+  `ignored`, valid `BackendKind` source matching the queried backend, and
+  non-blank identity/name before staging. Warnings are validated inside the
+  per-backend guard; violations isolate only the offending backend.
+- **Regression tests:** wrong-source updates, non-string metadata and malformed
+  backend warnings each fail individually without discarding the healthy
+  backend's updates.
+- **Verification:** `uv run pytest -q` → 321 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate update metadata and backend warnings`.
