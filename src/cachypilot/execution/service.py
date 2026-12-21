@@ -61,6 +61,19 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def _require_aware_datetime(label: str, value: object) -> datetime:
+    """Validate a request/result timestamp before any arithmetic or comparison."""
+    if not isinstance(value, datetime):
+        raise InvalidExecutionRequestError(f"{label} must be a timezone-aware datetime.")
+    try:
+        offset = value.utcoffset()
+    except Exception as exc:
+        raise InvalidExecutionRequestError(f"{label} must be a timezone-aware datetime.") from exc
+    if value.tzinfo is None or offset is None:
+        raise InvalidExecutionRequestError(f"{label} must be a timezone-aware datetime.")
+    return value
+
+
 class ExecutionService:
     """Validates requests, enforces one execution at a time and runs a backend.
 
@@ -158,6 +171,21 @@ class ExecutionService:
             raise InvalidExecutionRequestError("request does not contain a TransactionPlan")
         if not isinstance(result, UpdateCheckResult):
             raise InvalidExecutionRequestError("request does not contain an UpdateCheckResult")
+
+        if request.now is not None:
+            _require_aware_datetime("ExecutionRequest.now", request.now)
+        service_clock = _require_aware_datetime("service clock", self._clock())
+        if now is not None:
+            _require_aware_datetime("prepare clock override", now)
+        reference = now if now is not None else service_clock
+        result_started_at = _require_aware_datetime("Update result started_at", result.started_at)
+        result_finished_at = _require_aware_datetime(
+            "Update result finished_at", result.finished_at
+        )
+        plan_created_at = _require_aware_datetime("Transaction plan created_at", plan.created_at)
+        plan_result_finished_at = _require_aware_datetime(
+            "Transaction plan result_finished_at", plan.result_finished_at
+        )
         if not plan.entries:
             raise InvalidSelectionError("Transaction plan contains no updates.")
 
@@ -173,8 +201,6 @@ class ExecutionService:
             )
         max_age = requested_max_age
 
-        service_clock = self._clock()
-        reference = now if now is not None else service_clock
         if request.now is not None and abs(request.now - reference) > CLOCK_SKEW_TOLERANCE:
             raise InvalidExecutionRequestError(
                 "ExecutionRequest.now is inconsistent with the service clock."
@@ -184,21 +210,21 @@ class ExecutionService:
                 "Preparation clock override is inconsistent with the service clock."
             )
 
-        if result.finished_at < result.started_at:
+        if result_finished_at < result_started_at:
             raise InvalidExecutionRequestError(
                 "Update result timestamps are inconsistent: finished_at precedes started_at."
             )
-        if result.finished_at > reference + CLOCK_SKEW_TOLERANCE:
+        if result_finished_at > reference + CLOCK_SKEW_TOLERANCE:
             raise StaleUpdateResultError(
                 "Update result timestamp is in the future; run Check for Updates again."
             )
-        if plan.result_finished_at != result.finished_at:
+        if plan_result_finished_at != result_finished_at:
             raise StaleTransactionError(
                 "Transaction plan was created from a different update-check result."
             )
-        if plan.created_at > reference + CLOCK_SKEW_TOLERANCE:
+        if plan_created_at > reference + CLOCK_SKEW_TOLERANCE:
             raise StaleTransactionError("Transaction plan timestamp is in the future.")
-        if plan.created_at < result.finished_at - CLOCK_SKEW_TOLERANCE:
+        if plan_created_at < result_finished_at - CLOCK_SKEW_TOLERANCE:
             raise StaleTransactionError(
                 "Transaction plan predates its update-check result; create a new plan."
             )

@@ -430,6 +430,66 @@ class TestPlanImmutabilityAndValidation:
         with pytest.raises(InvalidExecutionRequestError, match="inconsistent"):
             make_service().prepare(request, now=NOW + timedelta(hours=1))
 
+    @pytest.mark.parametrize("bad_value", [NOW.replace(tzinfo=None), "not-a-datetime"])
+    def test_malformed_request_clock_is_rejected(self, bad_value) -> None:
+        result = make_result()
+        plan = make_plan(result)
+        request = ExecutionRequest.create(
+            plan,
+            result,
+            make_backends(),
+            confirmed=True,
+            now=bad_value,  # type: ignore[arg-type]
+        )
+        with pytest.raises(InvalidExecutionRequestError, match="timezone-aware datetime"):
+            make_service().prepare(request)
+
+    @pytest.mark.parametrize(
+        ("field_name", "bad_value"),
+        [
+            ("started_at", NOW.replace(tzinfo=None)),
+            ("finished_at", NOW.replace(tzinfo=None)),
+            ("started_at", "not-a-datetime"),
+            ("finished_at", "not-a-datetime"),
+        ],
+    )
+    def test_malformed_result_timestamps_are_rejected(self, field_name, bad_value) -> None:
+        result = make_result()
+        plan = make_plan(result)
+        bad_result = replace(result, **{field_name: bad_value})
+        request = ExecutionRequest.create(
+            plan, bad_result, make_backends(), confirmed=True, now=NOW
+        )
+        with pytest.raises(InvalidExecutionRequestError, match="timezone-aware datetime"):
+            make_service().prepare(request)
+
+    @pytest.mark.parametrize(
+        ("field_name", "bad_value"),
+        [
+            ("created_at", NOW.replace(tzinfo=None)),
+            ("result_finished_at", NOW.replace(tzinfo=None)),
+            ("created_at", "not-a-datetime"),
+            ("result_finished_at", "not-a-datetime"),
+        ],
+    )
+    def test_malformed_plan_timestamps_are_rejected(self, field_name, bad_value) -> None:
+        result = make_result()
+        plan = replace(make_plan(result), **{field_name: bad_value})
+        request = ExecutionRequest.create(plan, result, make_backends(), confirmed=True, now=NOW)
+        with pytest.raises(InvalidExecutionRequestError, match="timezone-aware datetime"):
+            make_service().prepare(request)
+
+    def test_malformed_prepare_clock_override_is_rejected(self) -> None:
+        with pytest.raises(InvalidExecutionRequestError, match="timezone-aware datetime"):
+            make_service().prepare(make_request(), now=NOW.replace(tzinfo=None))
+        with pytest.raises(InvalidExecutionRequestError, match="timezone-aware datetime"):
+            make_service().prepare(make_request(), now="not-a-datetime")  # type: ignore[arg-type]
+
+    def test_malformed_service_clock_is_rejected(self) -> None:
+        service = make_service(clock=lambda: NOW.replace(tzinfo=None))
+        with pytest.raises(InvalidExecutionRequestError, match="service clock"):
+            service.prepare(make_request())
+
     def test_plan_from_different_result_is_rejected(self) -> None:
         result = make_result()
         plan = make_plan(result)

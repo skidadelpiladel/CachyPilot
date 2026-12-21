@@ -241,3 +241,20 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 300 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: isolate malformed backend update results`.
+
+### Completed follow-up: validate execution timestamps before arithmetic
+- **Bug:** `ExecutionService.prepare()` performed datetime subtraction and
+  comparisons on `request.now`, prepare/result/plan timestamps and the injected
+  service clock before checking their types/timezone-awareness. Naive or
+  non-datetime values raised raw `TypeError`/`AttributeError` instead of a
+  typed `InvalidExecutionRequestError`, leaking malformed failures to callers.
+- **Fix:** added `_require_aware_datetime` and validate every timestamp before
+  any arithmetic/comparison. Non-datetime, naive, or broken-`utcoffset` values
+  now fail closed with `InvalidExecutionRequestError`.
+- **Regression tests:** parametrized naive/non-datetime values for request
+  clock, result `started_at`/`finished_at`, plan `created_at`/
+  `result_finished_at`, prepare override clock, and service clock all raise the
+  typed error.
+- **Verification:** `uv run pytest -q` → 312 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate execution timestamps before arithmetic`.

@@ -202,9 +202,10 @@ Before a backend is invoked, `ExecutionService.prepare()` requires and checks:
 1. **Explicit confirmation at execution time** (`confirmed=True`), separate
    from the earlier plan-creation confirmation.
 2. **A fresh update check**: the service owns a 15-minute maximum result age;
-   callers can request a stricter limit but cannot increase it. Result and plan
-   timestamps must be internally consistent, cannot be in the future beyond a
-   30-second clock-skew tolerance, and the plan cannot predate its result.
+   callers can request a stricter limit but cannot increase it. Result, plan,
+   request and service-clock timestamps must be timezone-aware datetimes and
+   internally consistent, cannot be in the future beyond a 30-second clock-skew
+   tolerance, and the plan cannot predate its result.
 3. **Transaction revalidation**: the plan must reference the same update-check
    finish time, every entry must still exist with identical package ID,
    versions, source, repository and installation scope, and the selection is
