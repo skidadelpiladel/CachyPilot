@@ -51,6 +51,8 @@ jobs:
     container: archlinux:base-devel
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Pin package source to tested revision
         run: sed -i "s/#commit=[0-9a-f]*/#commit=${GITHUB_SHA}/" packaging/arch/PKGBUILD
       - name: Install build and runtime dependencies in disposable container
@@ -69,20 +71,25 @@ jobs:
           test -n "$package"
           bsdtar -tf "$package" | grep -Fx usr/bin/cachypilot
           bsdtar -tf "$package" | grep -Fx usr/share/applications/cachypilot.desktop
+          bsdtar -tf "$package" | grep -Fx usr/share/licenses/cachypilot/LICENSE
+          bsdtar -tf "$package" | grep -Fx usr/lib/cachypilot/cachypilot/database/store.py
+          bsdtar -tf "$package" | grep -Fx usr/lib/cachypilot/cachypilot/ui/resources/style.qss
           bsdtar -xOf "$package" .PKGINFO | grep -E '^depend = (python|pyside6)'
       - name: Test install, upgrade, launch, and removal in container
         working-directory: packaging/arch
         run: |
-          cp PKGBUILD PKGBUILD.previous
-          sed -i "s/pkgrel=1/pkgrel=0/" PKGBUILD
-          yes | runuser -u builder -- makepkg -f
-          previous=$(find . -maxdepth 1 -name 'cachypilot-0.1.0-0-any.pkg.tar.zst' -print -quit)
+          pkgname=$(sed -n 's/^pkgname=//p' PKGBUILD)
+          pkgver=$(sed -n 's/^pkgver=//p' PKGBUILD)
+          pkgrel=$(sed -n 's/^pkgrel=//p' PKGBUILD)
+          git show 35c0de7:packaging/arch/PKGBUILD > PKGBUILD.previous
+          mkdir previous-build
+          cp PKGBUILD.previous previous-build/PKGBUILD
+          chown -R builder:builder previous-build
+          previous=$(cd previous-build && runuser -u builder -- makepkg -f >/dev/null && find "$PWD" -maxdepth 1 -name '*.pkg.tar.zst' -print -quit)
           yes | pacman -U "$previous"
-          cp "$GITHUB_WORKSPACE/packaging/arch/PKGBUILD.previous" PKGBUILD
-          yes | runuser -u builder -- makepkg -f
-          current=$(find . -maxdepth 1 -name 'cachypilot-0.1.0-1-any.pkg.tar.zst' -print -quit)
+          current=$(find . -maxdepth 1 -name "${pkgname}-${pkgver}-${pkgrel}-any.pkg.tar.zst" -print -quit)
           yes | pacman -U "$current"
-          pacman -Q cachypilot | grep '0.1.0-1'
+          pacman -Q "$pkgname" | grep "${pkgver}-${pkgrel}"
           useradd --create-home --shell /bin/bash app-test
           install -d -o app-test -g app-test /tmp/cachypilot-xdg
           set +e

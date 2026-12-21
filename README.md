@@ -41,7 +41,7 @@ Runtime tools (only the ones you want to check):
 
 No new Python dependencies are needed for update detection.
 
-## Arch package (pre-release foundation)
+## Arch package (0.1.1 candidate)
 
 `packaging/arch/PKGBUILD` installs the Python package under `/usr/lib/cachypilot`,
 provides `/usr/bin/cachypilot` and a desktop entry, and depends on system Python
@@ -49,9 +49,16 @@ provides `/usr/bin/cachypilot` and a desktop entry, and depends on system Python
 run `cd packaging/arch && makepkg -si` as a normal user. Review the PKGBUILD
 before building. Uninstall with `sudo pacman -R cachypilot`.
 Removal does not remove per-user XDG configuration, data, or cache. Detection
-tools are optional dependencies. No official repository or AUR package exists,
-and this packaging foundation is not a stable release. No project icon is
-available yet.
+tools are optional dependencies. The package targets Arch Linux and CachyOS;
+it is not a universal Linux package. No official repository or AUR package
+exists, and the 0.1.1 package has not been published as a GitHub Release. No
+project icon is available yet.
+
+When the 0.1.1 release is published, download
+`cachypilot-0.1.1-1-any.pkg.tar.zst` from its GitHub Releases page and install
+it as a normal user with `sudo pacman -U ./cachypilot-0.1.1-1-any.pkg.tar.zst`.
+This command installs the CachyPilot application package; the application
+itself still does not execute package updates.
 
 AppImage is not supported yet. PySide6 requires Qt libraries and platform
 plugins (including the xcb/Wayland integration selected at runtime); those
@@ -62,8 +69,8 @@ the produced artifact before claiming support. No AppImage has been built.
 See [release readiness](RELEASE_READINESS.md) for verified and outstanding
 packaging checks. The packaging workflow builds in an ephemeral Arch Linux
 container and uploads the package as a workflow artifact; it does not publish
-a release. Draft notes for the proposed first prerelease are in
-[RELEASE_NOTES_0.1.0.md](RELEASE_NOTES_0.1.0.md); no GitHub Release or tag has
+a release. Draft notes for the proposed 0.1.1 prerelease are in
+[RELEASE_NOTES_0.1.1.md](RELEASE_NOTES_0.1.1.md); the release and tag have not
 been created.
 
 ## Browser demonstration

@@ -551,3 +551,14 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Database failures are surfaced without losing update results. Source-filter
   reads and writes run off the GUI thread, with serialized writes. Integration
   tests cover persistence and database-failure isolation.
+
+### 0.1.1 prerelease preparation
+- Advanced application, project, lockfile, and Arch package metadata from
+  0.1.0 to 0.1.1. Draft release notes include the Update Check History UI and
+  keep the simulation-only boundary explicit.
+- Clarified that the package target is Arch Linux/CachyOS and the GitHub
+  Releases destination will not have a 0.1.1 asset until a release is
+  published. No release or tag was created.
+- Updated the Arch workflow to inspect the installed module, stylesheet,
+  desktop entry, and license, and to exercise an upgrade from the 0.1.0
+  package. CI verification for the 0.1.1 candidate is pending.
