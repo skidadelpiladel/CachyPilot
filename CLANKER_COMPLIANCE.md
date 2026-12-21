@@ -68,12 +68,12 @@ Compliance is never claimed without evidence.
 
 ### 5. More than one meaningful commit
 - **Required:** Public repo with more than one commit.
-- **Status:** INCOMPLETE
-- **Evidence:** At initial inspection the local branch had one commit
-  (`0d0ce84`, scaffold) and remote had no refs. Work is being committed and
-  pushed in coherent tasks; update this status with commit evidence after push.
-- **Remaining:** Commit and push reviewed tasks; verify remote contains the
-  commits.
+- **Status:** VERIFIED
+- **Evidence:** Remote `origin` default branch `main` was verified via
+  `git ls-remote --heads origin` at commit `3f9690c` (after commits `0d0ce84`,
+  `3109d7b`, `3f9690c`); local and remote history contains multiple meaningful
+  commits. Subsequent verified tasks are committed and pushed as they complete.
+- **Remaining:** Keep committing each coherent verified task separately.
 - **Human action:** No (agent authorized to commit and push).
 
 ### 6. Personal project

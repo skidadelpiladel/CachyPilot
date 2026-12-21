@@ -18,6 +18,7 @@ from cachypilot.core.errors import (
     BackendMutationNotSupported,
     BackendQueryError,
     BackendUnavailableError,
+    CommandError,
 )
 from cachypilot.core.models import BackendKind, Package
 from fakes import FakeRunner, make_which
@@ -110,6 +111,15 @@ class TestPacmanBackend:
         )
         with pytest.raises(BackendQueryError, match="could not open database"):
             pacman(fake_runner).list_installed()
+
+    def test_command_launch_failure_is_wrapped_as_query_error(self) -> None:
+        class FailingRunner:
+            def run(self, argv, *, timeout=30):
+                raise CommandError("timed out after 30 seconds")
+
+        backend = PacmanBackend(runner=FailingRunner(), which=make_which(["pacman"]))
+        with pytest.raises(BackendQueryError, match="timed out after 30 seconds"):
+            backend.list_installed()
 
     def test_status_includes_version(self, fake_runner: FakeRunner) -> None:
         fake_runner.add(["/usr/bin/pacman", "--version"], stdout=PACMAN_VERSION_OUTPUT)

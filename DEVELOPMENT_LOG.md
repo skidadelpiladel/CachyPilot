@@ -62,3 +62,19 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   3. Further review: Flatpak stale warnings on unavailable executable, planning
      future-timestamp validation, GUI robustness/accessibility, update detection
      coverage and distribution/licensing prep.
+
+### Completed follow-up: backend query failure handling
+- **Bug:** `PackageBackend.run_query()` let `CommandError` (command launch
+  failure/timeout) escape as a non-`BackendError`; `PackagesPage.refresh()`
+  caught only `BackendError`, so an installed-package refresh could propagate an
+  uncaught exception into Qt and abort the refresh.
+- **Fix:** `run_query()` now wraps `CommandError` in `BackendQueryError` with
+  backend context. `PackagesPage.refresh()` also isolates unexpected per-backend
+  exceptions so other sources still populate the table and the problem is shown
+  in the summary.
+- **Regression tests:** added backend query command-failure wrapping test and
+  two offscreen UI tests (command failure plus partial success; unexpected
+  backend exception isolation).
+- **Verification:** `uv run pytest -q` → 279 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: report backend query failures without crashing UI`.

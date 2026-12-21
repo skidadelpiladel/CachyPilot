@@ -21,6 +21,7 @@ from ..core.errors import (
     BackendMutationNotSupported,
     BackendQueryError,
     BackendUnavailableError,
+    CommandError,
     UpdateCheckError,
 )
 from ..core.models import BackendKind, Package, Update
@@ -160,9 +161,12 @@ class PackageBackend(ABC):
         """Return installed packages. Must stay read-only."""
 
     def run_query(self, argv: Sequence[str], *, timeout: float | None = 30) -> CommandResult:
-        """Run a read-only backend command and raise on failure."""
+        """Run a read-only backend command and raise a backend error on failure."""
         executable = self.require_available()
-        result = self._runner.run([executable, *argv], timeout=timeout)
+        try:
+            result = self._runner.run([executable, *argv], timeout=timeout)
+        except CommandError as exc:
+            raise BackendQueryError(f"{self.kind.value} query failed: {exc}") from exc
         if result.returncode != 0:
             message = result.stderr.strip() or result.stdout.strip() or "unknown error"
             raise BackendQueryError(f"{self.kind.value} query failed: {message}")

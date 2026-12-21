@@ -388,6 +388,8 @@ class PackagesPage(QWidget):
                     packages.extend(backend.list_installed())
                 except BackendError as exc:
                     problems.append(str(exc))
+                except Exception as exc:  # keep other backends usable
+                    problems.append(f"unexpected backend error: {exc}")
         finally:
             QApplication.restoreOverrideCursor()
 

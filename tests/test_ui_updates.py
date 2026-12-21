@@ -11,6 +11,9 @@ from PySide6.QtWidgets import QApplication
 
 from cachypilot.backends import discover_backends
 from cachypilot.backends.base import PackageBackend
+from cachypilot.backends.flatpak import FlatpakBackend
+from cachypilot.backends.pacman import PacmanBackend
+from cachypilot.core.errors import CommandError
 from cachypilot.core.models import BackendKind, Package, Update
 from cachypilot.ui.main_window import MainWindow
 from cachypilot.ui.pages.dashboard import DashboardPage
@@ -246,6 +249,54 @@ class TestPackagesUpdatesTab:
         page.check_requested.connect(lambda: emitted.append(True))
         page._updates_check_button.click()
         assert emitted == [True]
+
+    def test_installed_packages_command_failure_is_reported_without_crashing(
+        self, qapp: QApplication
+    ) -> None:
+        class FailingRunner:
+            def run(self, argv, *, timeout=30):
+                raise CommandError("could not launch command")
+
+        good_runner = FakeRunner()
+        good_runner.add(
+            ["/usr/bin/flatpak", "list", "--app", "--columns=application,version"],
+            stdout="org.gimp.GIMP\t2.10.38\n",
+        )
+        backends = [
+            PacmanBackend(runner=FailingRunner(), which=make_which(["pacman"])),
+            FlatpakBackend(runner=good_runner, which=make_which(["flatpak"])),
+        ]
+        page = PackagesPage(backends)
+
+        page.refresh()
+
+        assert page._table.rowCount() == 1
+        assert page._table.item(0, 1).text() == "org.gimp.GIMP"
+        summary = page._summary.text()
+        assert "1 package(s)" in summary
+        assert "pacman query failed: could not launch command" in summary
+
+    def test_installed_packages_unexpected_backend_error_keeps_other_results(
+        self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        runner = FakeRunner()
+        runner.add(
+            ["/usr/bin/flatpak", "list", "--app", "--columns=application,version"],
+            stdout="org.gimp.GIMP\t2.10.38\n",
+        )
+        pacman_backend = PacmanBackend(runner=runner, which=make_which(["pacman"]))
+        flatpak_backend = FlatpakBackend(runner=runner, which=make_which(["flatpak"]))
+
+        def broken() -> list[Package]:
+            raise RuntimeError("backend bug")
+
+        monkeypatch.setattr(pacman_backend, "list_installed", broken)
+        page = PackagesPage([pacman_backend, flatpak_backend])
+
+        page.refresh()
+
+        assert page._table.rowCount() == 1
+        assert "unexpected backend error: backend bug" in page._summary.text()
 
 
 class TestMainWindowUpdateChecks:
