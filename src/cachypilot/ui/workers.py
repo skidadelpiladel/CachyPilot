@@ -44,7 +44,12 @@ class BackendStatusWorker(QThread):
         statuses: list[BackendStatus] = []
         for backend in self._backends:
             try:
-                statuses.append(backend.status())
+                status = backend.status()
+                if not isinstance(status, BackendStatus):
+                    raise TypeError(
+                        f"backend returned {type(status).__name__}, expected BackendStatus"
+                    )
+                statuses.append(status)
             except Exception as exc:  # isolate unexpected backend failures
                 statuses.append(
                     BackendStatus(

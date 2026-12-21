@@ -324,3 +324,16 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - **Verification:** `uv run pytest -q` → 318 passed; `ruff check .` clean;
   `ruff format --check .` clean (56 files); `uv lock --check` clean.
 - **Commit:** `fix: validate installed package backend results`.
+
+### Completed follow-up: isolate malformed backend status snapshots
+- **Bug:** `BackendStatusWorker` appended whatever `backend.status()` returned;
+  malformed non-`BackendStatus` values were silently filtered out later in the
+  dashboard, leaving that source stuck on `"checking status…"` after refresh.
+- **Fix:** validate `backend.status()` returns a `BackendStatus`; malformed
+  values now synthesize an unavailable status with a clear
+  `"status check failed: ... expected BackendStatus"` detail.
+- **Regression tests:** backend returning `None` from `status()` renders
+  not-available with the validation error instead of staying in checking state.
+- **Verification:** `uv run pytest -q` → 319 passed; `ruff check .` clean;
+  `ruff format --check .` clean (56 files); `uv lock --check` clean.
+- **Commit:** `fix: validate backend status snapshots`.

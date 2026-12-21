@@ -202,6 +202,35 @@ class TestDashboardUpdates:
         page._check_button.click()
         assert emitted == [True]
 
+    def test_malformed_backend_status_is_isolated(self, qapp: QApplication) -> None:
+        class BadStatusBackend(PackageBackend):
+            kind = BackendKind.PACMAN
+            _default_executable = "stub"
+
+            def __init__(self) -> None:
+                super().__init__(runner=FakeRunner(), which=make_which(["stub"]))
+
+            def status(self):
+                return None
+
+            def list_installed(self) -> list[Package]:
+                return []
+
+            def list_updates(self) -> list[Update]:
+                return []
+
+        page = DashboardPage([BadStatusBackend()])
+        try:
+            wait_until(
+                qapp,
+                lambda: not page.is_refreshing_status and page._status_worker is None,
+            )
+            text = page._source_labels[BackendKind.PACMAN].text()
+            assert "not available" in text
+            assert "expected BackendStatus" in text
+        finally:
+            page.close()
+
     def test_status_refresh_runs_off_ui_thread(self, qapp: QApplication) -> None:
         import threading
 
