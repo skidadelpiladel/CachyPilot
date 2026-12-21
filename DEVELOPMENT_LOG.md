@@ -3,6 +3,18 @@
 Chronological record of completed tasks, decisions, bugs, test results,
 limitations and commits. Keep entries concise; do not duplicate old details.
 
+## 2026-12-21 — Repository audit and startup database initialization
+- Audited package discovery/backends, update aggregation, execution, UI workers,
+  persistence, docs and tests. Highest-impact safe gap: the implemented SQLite
+  metadata store was never initialized by the application, despite README
+  describing a working store. Check history/settings, accessible distribution,
+  and stronger Flatpak output validation remain unfinished; no safety issue
+  requiring real package operations was found.
+- Startup now initializes/migrates the database and stamps the app version;
+  README reflects that behavior. Added ordering regression test.
+- Verification: focused 8 tests; full suite 338 passed; Ruff and format clean;
+  `uv lock --check` clean.
+
 ## 2026-12-21 — Baseline and initial read-only foundation
 - Commit `0d0ce84` (`feat: scaffold read-only PySide6 foundation`) established
   the `src/` package, system info, argv-only shell runner, minimal backends,
