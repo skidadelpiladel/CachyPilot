@@ -4,48 +4,123 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101412">
-  <meta name="description" content="CachyPilot helps CachyOS users track and review available system updates.">
-  <title>CachyPilot — Track updates. Stay in control.</title>
+  <meta name="description" content="Download CachyPilot Beta 1 for CachyOS and Arch Linux. Check and review updates across pacman, AUR, and Flatpak.">
+  <title>Download CachyPilot Beta 1 for CachyOS and Arch Linux</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="#home" aria-label="CachyPilot home"><span class="brand-mark">C</span><span>CachyPilot</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#features">Features</a><a href="#download">Download</a><a href="#docs">Documentation</a><a href="#project">Project</a>
-    </nav>
-    <a class="nav-cta" href="https://github.com/skidadelpiladel/CachyPilot/releases">Get the app <span aria-hidden="true">↗</span></a>
+    <div class="container topbar-inner">
+      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">C</span>CachyPilot</a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#download">Install</a>
+        <a href="demo/">Web demo</a>
+      </nav>
+      <a class="nav-cta" href="https://github.com/skidadelpiladel/CachyPilot">Source code</a>
+    </div>
   </header>
-  <main>
-    <section class="hero" id="home">
+  <main id="main" tabindex="-1">
+    <section class="container hero" id="home">
       <div class="hero-copy">
-        <p class="hero-kicker">CachyOS, at a glance.</p>
-        <h1>Know what’s<br>ready to <em>update.</em></h1>
-        <p class="lede">CachyPilot helps CachyOS users track available system updates, review what will change, and stay in control of every next step.</p>
-        <div class="actions"><a class="button primary" href="https://github.com/skidadelpiladel/CachyPilot/releases">Download CachyPilot <span aria-hidden="true">↗</span></a><a class="button secondary" href="https://github.com/skidadelpiladel/CachyPilot">View on GitHub</a></div>
-        <p class="hero-foot">Native Linux desktop app <b>·</b> Read-only detection <b>·</b> Simulation-only execution</p>
-      </div>
-      <div class="visual" aria-label="Illustration of update sources and a review checklist" role="img">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="window"><div class="window-head"><span class="dots"><i></i><i></i><i></i></span><span>cachypilot</span><span class="window-status">● READY</span></div>
-          <div class="window-body"><div class="window-title">Update overview <span>sample UI</span></div><div class="update-total"><strong>Review</strong><span>before you act</span></div>
-            <div class="source-row"><b class="source-icon pac">P</b><span><strong>Pacman</strong><small>Repository packages</small></span><i class="tag">SOURCE</i></div>
-            <div class="source-row"><b class="source-icon aur">A</b><span><strong>AUR</strong><small>Foreign packages</small></span><i class="tag">SOURCE</i></div>
-            <div class="source-row"><b class="source-icon flat">F</b><span><strong>Flatpak</strong><small>Apps and runtimes</small></span><i class="tag">SOURCE</i></div>
-            <div class="review-line"><span>✓</span> Inspect changes before confirmation</div>
-          </div>
+        <h1>Know what’s ready to <em>update.</em></h1>
+        <p class="lede">CachyPilot is a native desktop app for CachyOS and Arch Linux. Check pacman, AUR, and Flatpak together, review what’s available, and revisit your check history.</p>
+        <div class="release-meta">
+          <span class="beta-badge">Beta 1</span>
+          <span>Arch Linux &amp; CachyOS · 60,726 bytes</span>
         </div>
-        <span class="visual-caption">PRODUCT CONCEPT · NOT AN APP SCREENSHOT</span>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.1-beta.1/cachypilot-0.1.1beta1-1-any.pkg.tar.zst">Download CachyPilot</a>
+          <a class="button secondary" href="#download">Install instructions</a>
+        </div>
+        <p class="hero-foot">Read-only update checks · Simulation-only execution</p>
+      </div>
+      <figure class="hero-preview">
+        <a class="screenshot" href="images/dashboard.png" aria-label="Open the full-size Dashboard screenshot">
+          <img src="images/dashboard.png" width="1120" height="720" alt="CachyPilot Dashboard showing three available updates and an AUR check timeout">
+        </a>
+        <figcaption>Desktop app shown with illustrative sample data.</figcaption>
+      </figure>
+    </section>
+
+    <section class="band" id="features" aria-labelledby="features-title">
+      <div class="container section">
+        <div class="section-heading">
+          <h2 id="features-title">Review before you act.</h2>
+          <a class="text-link" href="demo/">Try the interactive demo</a>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <a class="screenshot" href="images/packages.png" aria-label="Open the full-size Packages screenshot">
+              <img src="images/packages.png" width="1120" height="720" loading="lazy" alt="Packages view with versions, source filtering, and warnings for incomplete checks">
+            </a>
+            <h3>Available updates</h3>
+            <p>Compare versions, see which sources could be checked, and keep system and user Flatpak installations distinct.</p>
+          </article>
+          <article class="feature">
+            <a class="screenshot" href="images/review.png" aria-label="Open the full-size Transaction Review screenshot">
+              <img src="images/review.png" width="900" height="620" loading="lazy" alt="Transaction Review showing selected packages, source warnings, and explicit confirmation">
+            </a>
+            <h3>Transaction review</h3>
+            <p>Inspect source warnings and confirm a plan before previewing it. The preview cannot install, upgrade, or remove packages.</p>
+          </article>
+          <article class="feature">
+            <a class="screenshot" href="images/history.png" aria-label="Open the full-size Update History screenshot">
+              <img src="images/history.png" width="1120" height="720" loading="lazy" alt="Update History showing saved checks and source details for a partial result">
+            </a>
+            <h3>Update History</h3>
+            <p>Browse up to 50 saved checks, including incomplete results, source details, and warnings.</p>
+          </article>
+        </div>
       </div>
     </section>
-    <section class="trust-strip"><span>THREE UPDATE SOURCES</span><b>Pacman</b><b>AUR</b><b>Flatpak</b><span>ONE CLEAR REVIEW</span></section>
-    <section class="section" id="features"><div class="section-intro"><h2>See the picture.<br><em>Choose what happens next.</em></h2><p>One desktop view for updates across the package sources you use, with failures shown instead of hidden.</p></div>
-      <div class="feature-grid"><article class="feature"><span class="feature-number">01</span><h3>Updates, together</h3><p>Check Pacman repositories, AUR packages through paru or yay, and Flatpak apps and runtimes in one place.</p></article><article class="feature"><span class="feature-number">02</span><h3>Review with context</h3><p>Inspect package names, source, installed and available versions, warnings, and scoped Flatpak entries before planning.</p></article><article class="feature"><span class="feature-number">03</span><h3>Your confirmation matters</h3><p>Plans require explicit review and confirmation. Package installation and upgrades are not implemented; execution remains a simulation.</p></article></div>
+
+    <section class="container section" id="download" aria-labelledby="install-title">
+      <div class="section-heading">
+        <h2 id="install-title">Install Beta 1.</h2>
+        <span class="beta-badge">Public prerelease</span>
+      </div>
+      <div class="install-grid">
+        <div class="install-steps">
+          <h3>Verify and install</h3>
+          <p>Save the <a class="text-link" href="https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.1-beta.1/cachypilot-0.1.1beta1-1-any.pkg.tar.zst">Arch package</a> and its <a class="text-link" href="https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.1-beta.1/cachypilot-0.1.1beta1-1-any.pkg.tar.zst.sha256">SHA-256 checksum</a> in the same directory. Run both commands there. Installation proceeds only if verification succeeds.</p>
+          <pre><code>sha256sum -c cachypilot-0.1.1beta1-1-any.pkg.tar.zst.sha256 &amp;&amp;
+  sudo pacman -U ./cachypilot-0.1.1beta1-1-any.pkg.tar.zst</code></pre>
+          <h3>Launch or uninstall</h3>
+          <p>Open CachyPilot from the desktop menu or run <code>cachypilot</code>. To remove the app, run the command below. Saved history and preferences stay in your XDG data directory.</p>
+          <pre><code>sudo pacman -R cachypilot</code></pre>
+        </div>
+        <aside class="requirements" aria-labelledby="requirements-title">
+          <h3 id="requirements-title">Package details</h3>
+          <dl>
+            <div><dt>Target</dt><dd>Arch Linux and CachyOS</dd></div>
+            <div><dt>App / package</dt><dd><code>0.1.1</code> / <code>0.1.1beta1-1</code></dd></div>
+            <div><dt>Size</dt><dd>60,726 bytes</dd></div>
+            <div><dt>Requires</dt><dd>System Python 3.14+ and PySide6</dd></div>
+          </dl>
+          <h4>Optional update sources</h4>
+          <ul>
+            <li>Pacman uses <code>pacman-contrib</code> and <code>fakeroot</code>.</li>
+            <li>AUR uses <code>paru</code> or <code>yay</code>.</li>
+            <li>Flatpak uses the <code>flatpak</code> command.</li>
+          </ul>
+          <p class="beta-note">The exact package passed disposable Arch CI. A physical desktop smoke test for this beta is still pending.</p>
+          <a class="text-link" href="https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.1-beta.1">Read the beta release notes</a>
+        </aside>
+      </div>
     </section>
-    <section class="download section" id="download"><div><h2>Get to know<br><em>CachyPilot.</em></h2><p>The 0.1.0 Arch prerelease is available on GitHub Releases. The 0.1.1 package with Update Check History is being prepared and is not published yet.</p><a class="button primary" href="https://github.com/skidadelpiladel/CachyPilot/releases">Download from GitHub Releases <span aria-hidden="true">↗</span></a></div><div class="download-card"><span class="download-symbol">↓</span><h3>Current download</h3><p>CachyPilot 0.1.0 pre-release</p><div class="rule"></div><p class="small">Package target: Arch Linux and CachyOS</p></div></section>
-    <section class="section docs" id="docs"><div class="section-heading"><div><h2>Built in the open.</h2></div><p>Read how detection works, what is supported, and where the safety boundaries are.</p></div><div class="link-grid"><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/README.md"><span>Project README</span><b>→</b></a><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/CLANKER_COMPLIANCE.md"><span>Safety and compliance</span><b>→</b></a><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/AGENTS.md"><span>Architecture notes</span><b>→</b></a></div></section>
-    <section class="project section" id="project"><div><h2>Native app.<br><em>Open development.</em></h2><p>CachyPilot is a PySide6 desktop application. This site is a static introduction, not an update manager and not connected to your machine.</p></div><div class="project-links"><a href="https://github.com/skidadelpiladel/CachyPilot">Repository <span>↗</span></a><a href="https://github.com/skidadelpiladel/CachyPilot/issues">Contribute or report an issue <span>↗</span></a><a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/LICENSE">MIT License <span>↗</span></a><a href="https://github.com/skidadelpiladel/CachyPilot/commits/feature/update-detection">Changelog · commit history <span>↗</span></a></div></section>
   </main>
-  <footer><a class="brand" href="#home"><span class="brand-mark">C</span><span>CachyPilot</span></a><span>Read-only detection. User-led decisions.</span><a href="https://github.com/skidadelpiladel/CachyPilot">GitHub ↗</a></footer>
+  <footer class="band" id="project">
+    <div class="container footer-inner">
+      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">C</span>CachyPilot</a>
+      <nav id="docs" aria-label="Project links">
+        <a href="https://github.com/skidadelpiladel/CachyPilot">GitHub repository</a>
+        <a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/README.md">Documentation</a>
+        <a href="https://github.com/skidadelpiladel/CachyPilot/issues">Report an issue</a>
+        <a href="https://github.com/skidadelpiladel/CachyPilot/blob/feature/update-detection/LICENSE">MIT License</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
