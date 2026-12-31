@@ -219,3 +219,20 @@ code { font: .86rem/1.65 var(--mono); }
   .topbar-inner nav { order: 1; flex-basis: 100%; }
   .feature-grid { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
 }
+
+.lightbox {
+  max-width: calc(100% - 1rem);
+  max-height: calc(100dvh - 1rem);
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: var(--panel);
+  color: var(--text);
+}
+.lightbox::backdrop { background: #080b09e8; }
+.lightbox form { display: flex; justify-content: flex-end; margin-bottom: .75rem; }
+.lightbox button { background: var(--bg); color: var(--text); cursor: pointer; gap: .5rem; }
+.lightbox button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.lightbox img { display: block; max-width: 100%; max-height: calc(100dvh - 6rem); margin-inline: auto; }
+
+.lightbox:not([open]) { display: none; }
