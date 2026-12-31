@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from cachypilot.backends import discover_backends
@@ -154,6 +157,7 @@ def test_startup_check_waits_for_history(
                 assert len(database.list_check_history()) == 1
             else:
                 assert "simulated startup failure" in window._dashboard._history_label.text()
+                assert "simulated startup failure" in window._history._status.text()
     finally:
         window.close()
 
@@ -172,8 +176,10 @@ def test_main_window_persists_completed_checks_and_shows_history(
     window = MainWindow(
         backends=fake_backends(), update_manager=SuccessfulManager(), database=database
     )
+    assert window._history._status.text() == "Loading update history…"
     wait_until(qapp, lambda: window._history_ready and window._history_worker is None)
     assert window._dashboard._history_label.text() == "No completed checks yet."
+    assert window._history._status.text() == "No saved checks yet."
 
     window.request_update_check()
     wait_until(qapp, lambda: window._update_worker is None)
@@ -182,14 +188,79 @@ def test_main_window_persists_completed_checks_and_shows_history(
     assert len(history) == 1
     assert history[0].outcome.value == "success"
     assert "success" in window._dashboard._history_label.text()
+    assert window._history._list.count() == 1
     window._packages._filter_combo.setCurrentIndex(window._packages._filter_combo.findData("aur"))
     wait_until(qapp, lambda: window._meta_worker is None)
     assert database.get_meta("update_source_filter") == "aur"
 
-    restored = MainWindow(backends=fake_backends(), database=database)
+    window.close()
+    restored = MainWindow(backends=[], database=Database(database.path))
     wait_until(qapp, lambda: restored._history_ready and restored._history_worker is None)
     assert "success" in restored._dashboard._history_label.text()
     assert restored._packages._filter_combo.currentData() == "aur"
+    assert "Outcome: success" in restored._history._details.toPlainText()
+    restored.close()
+
+
+def test_history_page_browses_bounded_results_with_keyboard(
+    qapp: QApplication, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("cachypilot.ui.workers.HISTORY_LIMIT", 2)
+    database = Database(tmp_path / "history.db")
+    database.initialise()
+    result = make_result(
+        sample_updates()[:1],
+        failed={BackendKind.AUR: "helper timed out"},
+        unavailable={BackendKind.FLATPAK: "tool missing"},
+    )
+    result = replace(
+        result,
+        statuses=tuple(
+            replace(status, warnings=("custom <warning>",))
+            if status.kind is BackendKind.PACMAN
+            else status
+            for status in result.statuses
+        ),
+    )
+    database.begin_check(result.started_at - timedelta(minutes=2))
+    database.begin_check(result.started_at - timedelta(minutes=1))
+
+    class MixedManager:
+        is_checking = False
+
+        def check_updates(self) -> UpdateCheckResult:
+            return result
+
+    window = MainWindow(backends=[], update_manager=MixedManager(), database=database)
+    try:
+        window.resize(800, 540)
+        window.show()
+        window._navigation.setCurrentRow(1)
+        QTest.keyClick(window._navigation, Qt.Key.Key_Down)
+        page = window._history
+        assert window._stack.currentWidget() is page
+        wait_until(qapp, lambda: window._history_worker is None)
+        assert window.height() == 540
+        assert page._list.count() == 2
+        page._list.setCurrentRow(0)
+        assert "Outcome: running" in page._details.toPlainText()
+        assert "Updates found" not in page._details.toPlainText()
+
+        window.request_update_check()
+        wait_until(qapp, lambda: window._update_worker is None)
+        assert page._list.count() == 2
+        assert page._list.currentRow() == 1
+        QTest.keyClick(page._list, Qt.Key.Key_Up)
+        details = page._details.toPlainText()
+        assert "Outcome: partial" in details
+        assert "pacman: success · 1 update(s)" in details
+        assert "aur: failed · helper timed out" in details
+        assert "flatpak: unavailable · tool missing" in details
+        assert "pacman: custom <warning>" in details
+        assert "Advisory coverage: unavailable" in details
+        assert page._details.isVisible() and page._details.isReadOnly()
+    finally:
+        window.close()
 
 
 def test_history_write_failure_does_not_discard_update_result(
@@ -210,6 +281,7 @@ def test_history_write_failure_does_not_discard_update_result(
 
     assert window._dashboard._last_result is not None
     assert "simulated storage failure" in window._dashboard._history_label.text()
+    assert "simulated storage failure" in window._history._status.text()
     monkeypatch.setattr(database, "complete_check", original_complete)
 
 

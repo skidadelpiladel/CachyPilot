@@ -591,3 +591,12 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   window drops a pending startup request.
 - Offscreen regressions cover both buttons, successful and failed history
   loading, and closing. All 34 focused tests and all 372 Python tests passed.
+
+### Add a desktop Update History page
+- Reused the existing startup and update-check workers to load the latest
+  50 saved checks. History displays each check's stored outcome, source
+  status, warnings and advisory coverage. The dashboard keeps its five-check
+  summary and now scrolls at compact window sizes.
+- Offscreen verification covered keyboard navigation, mixed source results,
+  loading and storage failures, refresh, and restart persistence. All 50
+  focused tests and 373 Python tests passed. Ruff and lockfile checks passed.

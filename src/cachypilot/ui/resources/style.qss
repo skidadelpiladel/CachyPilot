@@ -117,6 +117,26 @@ QTableWidget {
     selection-background-color: #1f6feb;
 }
 
+#HistoryChecks,
+#HistoryDetails {
+    background-color: #1b1e24;
+    border: 1px solid #262b33;
+    border-radius: 6px;
+    selection-background-color: #1f6feb;
+}
+
+#HistoryChecks {
+    alternate-background-color: #191c21;
+}
+
+#HistoryChecks::item {
+    padding: 5px 8px;
+}
+
+#HistoryDetails {
+    padding: 8px;
+}
+
 QHeaderView::section {
     background-color: #17191e;
     color: #9aa3af;

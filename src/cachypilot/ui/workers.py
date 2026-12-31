@@ -11,6 +11,8 @@ from ..database.store import Database
 from ..updates.intelligence import analyse_updates
 from ..updates.manager import UpdateCheckResult, UpdateManager
 
+HISTORY_LIMIT = 50
+
 
 def _validate_installed_package(backend_kind: BackendKind, package: object) -> Package:
     """Validate one installed-package record before it reaches the UI."""
@@ -80,7 +82,7 @@ class UpdateCheckWorker(QThread):
                     analysis = analyse_updates(result)
                     run_id = self._database.begin_check(result.started_at)
                     self._database.complete_check(run_id, result, analysis)
-                    self.history_ready.emit(self._database.list_check_history(limit=5))
+                    self.history_ready.emit(self._database.list_check_history(limit=HISTORY_LIMIT))
                 except Exception as exc:
                     self.history_failed.emit(f"Update history could not be saved: {exc}")
         except UpdateCheckInProgressError as exc:
@@ -104,7 +106,7 @@ class CheckHistoryWorker(QThread):
     def run(self) -> None:
         try:
             self._database.initialise()
-            entries = self._database.list_check_history(limit=5)
+            entries = self._database.list_check_history(limit=HISTORY_LIMIT)
             source_filter = self._database.get_meta("update_source_filter", "") or ""
         except Exception as exc:
             self.failed.emit(f"Update history could not be loaded: {exc}")

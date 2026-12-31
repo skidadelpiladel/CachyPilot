@@ -386,8 +386,9 @@ package-manager conflict checks atomically on the privileged side.
   `success`, `failed`, `unavailable`, and `skipped` source statuses. Completion
   is transactional and records are immutable after completion. Startup loads
   recent history asynchronously; completed checks are persisted in the update
-  worker and shown on the dashboard. Database errors are surfaced without
-  discarding update results.
+  worker. The History page shows the latest 50 saved checks with per-source
+  outcomes, warnings and analysis. The dashboard shows the latest five.
+  Database errors are surfaced without discarding update results.
 - Refuses to start the GUI as root.
 
 ## Not implemented yet
@@ -400,8 +401,7 @@ package-manager conflict checks atomically on the privileged side.
 - Repository synchronisation or system upgrades (`pacman -Sy`, `pacman -Syu`).
 - AUR builds or `paru`/`yay` sysupgrade operations.
 - Flatpak installation, uninstallation or updates.
-- Browsing full history details in a dedicated page; the dashboard shows the
-  five most recent completed checks. User settings are not stored in SQLite.
+- Browsing checks beyond the latest 50 saved entries.
 - Automatic or scheduled background checks; checks only run when requested.
 - Service management (out of scope; CachyPilot focuses on software updates).
 
@@ -614,5 +614,4 @@ tests/
   installed-package/status metadata are recorded as per-backend failures
   instead of aborting the check or crashing the UI.
 - **SQLite remains small.** Forward-only migrations support metadata and
-  asynchronous Update History persistence; full history browsing is not wired
-  into a dedicated UI page.
+  asynchronous Update History persistence and retrieval.

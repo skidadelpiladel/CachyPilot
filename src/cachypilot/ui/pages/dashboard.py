@@ -256,12 +256,7 @@ class DashboardPage(QWidget):
             f"Recommendation: {analysis.recommendation.value.capitalize()}. {analysis.explanation}"
         )
 
-    def set_history(self, entries: object) -> None:
-        if not isinstance(entries, tuple) or not all(
-            isinstance(entry, CheckHistoryEntry) for entry in entries
-        ):
-            self._history_label.setText("Update history is unavailable.")
-            return
+    def set_history(self, entries: tuple[CheckHistoryEntry, ...]) -> None:
         if not entries:
             self._history_label.setText("No completed checks yet.")
             return

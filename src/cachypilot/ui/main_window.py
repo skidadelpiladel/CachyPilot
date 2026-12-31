@@ -6,11 +6,13 @@ from collections.abc import Sequence
 
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QScrollArea,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -19,8 +21,10 @@ from PySide6.QtWidgets import (
 from .. import __version__
 from ..backends import PackageBackend, discover_backends
 from ..config import APP_NAME, APP_TAGLINE
+from ..database.store import CheckHistoryEntry
 from ..updates.manager import SourceStatus, UpdateCheckResult, UpdateManager
 from .pages.dashboard import DashboardPage
+from .pages.history import HistoryPage
 from .pages.packages import PackagesPage
 from .workers import CheckHistoryWorker, DatabaseMetaWorker, UpdateCheckWorker
 
@@ -64,10 +68,16 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._build_sidebar())
 
         self._stack = QStackedWidget(central)
-        self._dashboard = DashboardPage(self._backends, parent=self._stack)
+        dashboard_scroll = QScrollArea(self._stack)
+        dashboard_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        dashboard_scroll.setWidgetResizable(True)
+        self._dashboard = DashboardPage(self._backends)
+        dashboard_scroll.setWidget(self._dashboard)
         self._packages = PackagesPage(self._backends, parent=self._stack)
-        self._stack.addWidget(self._dashboard)
+        self._history = HistoryPage(self._stack)
+        self._stack.addWidget(dashboard_scroll)
         self._stack.addWidget(self._packages)
+        self._stack.addWidget(self._history)
         layout.addWidget(self._stack, 1)
 
         self.setCentralWidget(central)
@@ -87,6 +97,8 @@ class MainWindow(QMainWindow):
             self._history_worker.failed.connect(self._on_history_load_failed)
             self._history_worker.finished.connect(self._on_history_worker_finished)
             self._history_worker.start()
+        else:
+            self._history.set_history_error("Update history is unavailable.")
 
     def _build_sidebar(self) -> QWidget:
         sidebar = QWidget(self)
@@ -107,7 +119,7 @@ class MainWindow(QMainWindow):
         self._navigation.setObjectName("Navigation")
         self._navigation.setFrameShape(QListWidget.Shape.NoFrame)
         self._navigation.setIconSize(QSize(18, 18))
-        for label in ("Dashboard", "Packages"):
+        for label in ("Dashboard", "Packages", "History"):
             item = QListWidgetItem(label)
             item.setSizeHint(QSize(0, 36))
             self._navigation.addItem(item)
@@ -147,7 +159,7 @@ class MainWindow(QMainWindow):
         )
         worker.result_ready.connect(self._on_update_check_finished)
         worker.failed.connect(self._on_update_check_failed)
-        worker.history_ready.connect(self._dashboard.set_history)
+        worker.history_ready.connect(self._show_history)
         worker.history_failed.connect(self._on_history_failure)
         worker.finished.connect(self._on_update_worker_finished)
         self._update_worker = worker
@@ -155,25 +167,34 @@ class MainWindow(QMainWindow):
 
     def _on_history_loaded(self, payload: object) -> None:
         if not isinstance(payload, tuple) or len(payload) != 2:
-            self._dashboard.set_history(None)
-            self._history_ready = True
-            self._database_ready = False
+            self._on_history_load_failed("Update history is unavailable.")
             return
         entries, source_filter = payload
-        self._dashboard.set_history(entries)
+        self._show_history(entries)
         if isinstance(source_filter, str):
             self._packages.set_source_filter(source_filter)
         self._history_ready = True
         self._database_ready = True
 
+    def _show_history(self, entries: object) -> None:
+        if not isinstance(entries, tuple) or not all(
+            isinstance(entry, CheckHistoryEntry) for entry in entries
+        ):
+            self._on_history_failure("Update history is unavailable.")
+            return
+        self._dashboard.set_history(entries[:5])
+        self._history.set_history(entries)
+
     def _on_history_load_failed(self, message: str) -> None:
         self._dashboard.set_history_error(message)
+        self._history.set_history_error(message)
         self._history_ready = True
         self._database_ready = False
         self.statusBar().showMessage(message)
 
     def _on_history_failure(self, message: str) -> None:
         self._dashboard.set_history_error(message)
+        self._history.set_history_error(message)
         self.statusBar().showMessage(message, 6000)
 
     def _on_history_worker_finished(self) -> None:
@@ -200,10 +221,14 @@ class MainWindow(QMainWindow):
         if self._database is None:
             return
         worker = DatabaseMetaWorker(self._database, "update_source_filter", source, self)
-        worker.failed.connect(self._on_history_failure)
+        worker.failed.connect(self._on_preference_failure)
         worker.finished.connect(lambda current=worker: self._on_meta_worker_finished(current))
         self._meta_worker = worker
         worker.start()
+
+    def _on_preference_failure(self, message: str) -> None:
+        self._dashboard.set_history_error(message)
+        self.statusBar().showMessage(message, 6000)
 
     def _on_meta_worker_finished(self, worker: DatabaseMetaWorker) -> None:
         if worker is self._meta_worker:
