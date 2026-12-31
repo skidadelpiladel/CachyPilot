@@ -93,6 +93,30 @@ QPushButton:pressed {
     background-color: #1a1f26;
 }
 
+QPushButton#PrimaryAction:enabled {
+    background-color: #1b59bd;
+    border-color: #2568d2;
+    color: #ffffff;
+}
+
+QPushButton#PrimaryAction:enabled:hover {
+    background-color: #2165ce;
+}
+
+QPushButton#PrimaryAction:enabled:pressed {
+    background-color: #174b9e;
+}
+
+QPushButton:disabled {
+    color: #8b929c;
+}
+
+QPushButton:focus,
+QPushButton#PrimaryAction:focus,
+QPlainTextEdit#WarningText:focus {
+    border: 1px solid #8bbcff;
+}
+
 QGroupBox {
     border: 1px solid #262b33;
     border-radius: 8px;
@@ -229,6 +253,11 @@ QComboBox QAbstractItemView {
 #WarningText {
     color: #f0c674;
     font-size: 12px;
+}
+
+QPlainTextEdit#WarningText {
+    border: 1px solid #262b33;
+    border-radius: 4px;
 }
 
 #PlanSummary {

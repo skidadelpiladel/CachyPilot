@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from cachypilot.backends import discover_backends
@@ -265,12 +266,37 @@ class TestTransactionReviewDialog:
         assert "flatpak: 1 update(s)" in source_text
 
         assert not dialog._warnings_box.isHidden()
-        warnings = dialog._warnings_label.text()
+        warnings = dialog._warnings.toPlainText()
         assert "full-system upgrade" in warnings
         assert "AUR packages are built from source" in warnings
         assert "Flatpak updates" in warnings
         assert dialog._errors_label.isHidden()
         assert dialog.validation.is_valid
+
+    def test_compact_review_warnings_can_be_scrolled_with_keyboard(
+        self, qapp: QApplication
+    ) -> None:
+        warnings = tuple(f"Warning {i}: review the source before planning." for i in range(20))
+        result = make_result(warnings={BackendKind.FLATPAK: warnings})
+        dialog = TransactionReviewDialog(
+            result, [update.key for update in result.updates], fake_backends(), clock=lambda: NOW
+        )
+        try:
+            dialog.resize(760, 500)
+            dialog.show()
+            qapp.processEvents()
+            view = dialog._warnings
+            assert view.isReadOnly()
+            assert warnings[-1] in view.toPlainText()
+            scrollbar = view.verticalScrollBar()
+            assert scrollbar.maximum() > 0
+            view.setFocus()
+            QTest.keyClick(view, Qt.Key.Key_PageDown)
+            assert scrollbar.value() > 0
+            assert not dialog._confirm_checkbox.isChecked()
+            assert not dialog._create_button.isEnabled()
+        finally:
+            dialog.close()
 
     def test_requires_explicit_confirmation_before_plan(self, qapp: QApplication) -> None:
         result = make_result()
@@ -336,7 +362,7 @@ class TestTransactionReviewDialog:
         )
         assert dialog.validation.is_valid
         assert not dialog._warnings_box.isHidden()
-        assert "flatpak is currently unavailable" in dialog._warnings_label.text()
+        assert "flatpak is currently unavailable" in dialog._warnings.toPlainText()
         assert dialog._confirm_checkbox.isEnabled()
 
     def test_stale_result_blocks_plan_immediately(self, qapp: QApplication) -> None:
@@ -749,7 +775,7 @@ class TestExecutionPreviewDialog:
             clock=lambda: NOW,
         )
         assert dialog.validation.is_valid
-        assert warning in dialog._warnings_label.text()
+        assert warning in dialog._warnings.toPlainText()
 
     def test_flatpak_scopes_remain_independent_through_plan_and_simulation(
         self, qapp: QApplication

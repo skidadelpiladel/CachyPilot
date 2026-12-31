@@ -7,8 +7,13 @@ from datetime import datetime
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QListWidget, QPlainTextEdit, QVBoxLayout, QWidget
 
-from ...database.store import CheckHistoryEntry
+from ...database.store import CheckHistoryEntry, CheckOutcome
 from ...updates.manager import SourceStatus
+
+
+def history_outcome(entry: CheckHistoryEntry) -> str:
+    """Describe the stored record without inferring a process is still running."""
+    return "incomplete" if entry.outcome is CheckOutcome.RUNNING else entry.outcome.value
 
 
 class HistoryPage(QWidget):
@@ -53,7 +58,7 @@ class HistoryPage(QWidget):
         selected_row = 0
         for row, entry in enumerate(entries):
             started = datetime.fromisoformat(entry.started_at).astimezone()
-            self._list.addItem(f"{started:%Y-%m-%d %H:%M:%S}  ·  {entry.outcome.value.title()}")
+            self._list.addItem(f"{started:%Y-%m-%d %H:%M:%S}  ·  {history_outcome(entry).title()}")
             if entry.run_id == selected_id:
                 selected_row = row
 
@@ -74,7 +79,9 @@ class HistoryPage(QWidget):
             return
         entry = self._entries[row]
         started = datetime.fromisoformat(entry.started_at).astimezone()
-        lines = [f"Started: {started:%Y-%m-%d %H:%M:%S %Z}", f"Outcome: {entry.outcome.value}"]
+        lines = [f"Started: {started:%Y-%m-%d %H:%M:%S %Z}", f"Outcome: {history_outcome(entry)}"]
+        if entry.outcome is CheckOutcome.RUNNING:
+            lines.append("No completed result was saved for this check.")
         if entry.finished_at is not None:
             finished = datetime.fromisoformat(entry.finished_at).astimezone()
             lines.extend(

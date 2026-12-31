@@ -235,6 +235,8 @@ def test_history_page_browses_bounded_results_with_keyboard(
     try:
         window.resize(800, 540)
         window.show()
+        qapp.processEvents()
+        assert window._dashboard._check_button.geometry().bottom() < window._stack.height()
         window._navigation.setCurrentRow(1)
         QTest.keyClick(window._navigation, Qt.Key.Key_Down)
         page = window._history
@@ -243,8 +245,12 @@ def test_history_page_browses_bounded_results_with_keyboard(
         assert window.height() == 540
         assert page._list.count() == 2
         page._list.setCurrentRow(0)
-        assert "Outcome: running" in page._details.toPlainText()
+        assert "Incomplete" in page._list.currentItem().text()
+        assert "Outcome: incomplete" in page._details.toPlainText()
         assert "Updates found" not in page._details.toPlainText()
+        assert "incomplete" in window._dashboard._history_label.text()
+        assert "0 update(s)" not in window._dashboard._history_label.text()
+        assert all(entry.outcome.value == "running" for entry in database.list_check_history())
 
         window.request_update_check()
         wait_until(qapp, lambda: window._update_worker is None)

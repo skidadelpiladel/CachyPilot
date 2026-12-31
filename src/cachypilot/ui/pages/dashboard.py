@@ -22,6 +22,7 @@ from ...system.info import SystemInfo, detect_system_info
 from ...updates import SourceStatus, UpdateCheckResult, analyse_updates
 from ..widgets.status_card import StatusCard
 from ..workers import BackendStatusWorker
+from .history import history_outcome
 
 
 class DashboardPage(QWidget):
@@ -51,6 +52,17 @@ class DashboardPage(QWidget):
         title = QLabel("System overview", self)
         title.setObjectName("PageTitle")
         layout.addWidget(title)
+
+        actions = QHBoxLayout()
+        self._check_button = QPushButton("Check for Updates", self)
+        self._check_button.setObjectName("PrimaryAction")
+        self._check_button.clicked.connect(self.check_requested.emit)
+        actions.addWidget(self._check_button)
+        self._refresh_button = QPushButton("Refresh system info", self)
+        self._refresh_button.clicked.connect(self.refresh)
+        actions.addWidget(self._refresh_button)
+        actions.addStretch(1)
+        layout.addLayout(actions)
 
         cards = QGridLayout()
         cards.setSpacing(12)
@@ -106,16 +118,6 @@ class DashboardPage(QWidget):
         self._history_label.setWordWrap(True)
         history_layout.addWidget(self._history_label)
         layout.addWidget(history)
-
-        actions = QHBoxLayout()
-        self._check_button = QPushButton("Check for Updates", self)
-        self._check_button.clicked.connect(self.check_requested.emit)
-        actions.addWidget(self._check_button)
-        self._refresh_button = QPushButton("Refresh system info", self)
-        self._refresh_button.clicked.connect(self.refresh)
-        actions.addWidget(self._refresh_button)
-        actions.addStretch(1)
-        layout.addLayout(actions)
 
         sources = QGroupBox("Package sources", self)
         sources_layout = QVBoxLayout(sources)
@@ -262,7 +264,8 @@ class DashboardPage(QWidget):
             return
         self._history_label.setText(
             "\n".join(
-                f"{entry.started_at} — {entry.outcome.value}: {entry.total_updates} update(s)"
+                f"{entry.started_at} — {history_outcome(entry)}"
+                + (f": {entry.total_updates} update(s)" if entry.finished_at is not None else "")
                 for entry in entries
             )
         )
