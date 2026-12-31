@@ -630,3 +630,12 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Both source-tree smoke phases and lightweight local syntax, version,
   lint, format, and lock checks passed. The Arch package build and installed
   smoke test remain pending in Actions.
+
+### Prepare the published beta download page
+- Linked the Beta 1 landing page directly to the public package, checksum,
+  and release notes. Added version, compatibility, and install details and
+  used four Qt screenshots captured with synthetic data.
+- Restored the earlier sample-data demo under `web/demo/`. Checked local
+  links, download links, screenshots, keyboard navigation, and the sample
+  check in Firefox at desktop and mobile sizes. Pages deployment remains
+  pending.

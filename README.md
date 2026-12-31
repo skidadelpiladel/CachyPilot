@@ -41,7 +41,7 @@ Runtime tools (only the ones you want to check):
 
 No new Python dependencies are needed for update detection.
 
-## Arch package (0.1.1 beta candidate)
+## Arch package (0.1.1 Beta 1)
 
 `packaging/arch/PKGBUILD` installs the Python package under `/usr/lib/cachypilot`,
 provides `/usr/bin/cachypilot` and a desktop entry, and depends on system Python
@@ -51,16 +51,14 @@ before building. Uninstall with `sudo pacman -R cachypilot`.
 Removal does not remove per-user XDG configuration, data, or cache. Detection
 tools are optional dependencies. The package targets Arch Linux and CachyOS;
 it is not a universal Linux package. No official repository or AUR package
-exists. The planned GitHub prerelease is `v0.1.1-beta.1`. The desktop app
+exists. The public [Beta 1 prerelease](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.1-beta.1)
+is `v0.1.1-beta.1`. The desktop app
 reports `0.1.1`, and the Arch package version is `0.1.1beta1-1`. No project
 icon is available yet.
 
-The currently published [0.1.0 prerelease](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.0)
-provides `cachypilot-0.1.0-0-any.pkg.tar.zst`. This is the previous package
-version and does not include the 0.1.1 Update History integration.
-
-Once the beta is published, download `cachypilot-0.1.1beta1-1-any.pkg.tar.zst`
-and its `.sha256` file from GitHub Releases. In the download directory, run
+Download the [Arch package](https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.1-beta.1/cachypilot-0.1.1beta1-1-any.pkg.tar.zst)
+and [SHA-256 checksum](https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.1-beta.1/cachypilot-0.1.1beta1-1-any.pkg.tar.zst.sha256).
+In the download directory, run
 `sha256sum -c cachypilot-0.1.1beta1-1-any.pkg.tar.zst.sha256` before installing
 with `sudo pacman -U ./cachypilot-0.1.1beta1-1-any.pkg.tar.zst`. This installs
 CachyPilot itself. Its update execution feature is simulation-only.
@@ -74,27 +72,17 @@ the produced artifact before claiming support. No AppImage has been built.
 See [release readiness](RELEASE_READINESS.md) for verified and outstanding
 packaging checks. The packaging workflow builds and tests in an ephemeral Arch
 Linux container and uploads the package with its checksum. Publication is a
-separate step. See the [draft beta release notes](RELEASE_NOTES_0.1.1.md).
+separate step. See the [published beta release notes](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.1-beta.1).
 
 ## Browser demonstration
 
-The static landing page in `web/` introduces the native app and links to the
-repository, documentation, and Releases. It never inspects the visitor's
-computer or runs package commands. Serve it locally with
-`python -m http.server 8000 --directory web`, then open `http://localhost:8000`.
-The site is not an update manager and is independent of the native application.
-GitHub Actions publishes `web/` to Pages on pushes to `feature/update-detection`.
-Enable it under **Settings → Pages → Build and deployment → Source → GitHub
-Actions**. The expected URL is `https://skidadelpiladel.github.io/CachyPilot/`;
-deployment is confirmed only after the workflow succeeds and the URL loads.
-No stable downloadable build is currently documented. Test the static page
-with `node --test web/sample-data.test.js`.
-
-GitHub Actions publishes `web/` to GitHub Pages when changes are pushed to
-`feature/update-detection`. Enable it manually under **Settings → Pages → Build
-and deployment → Source → GitHub Actions**. The expected project-site URL is
-`https://skidadelpiladel.github.io/CachyPilot/`; deployment is not confirmed
-until the workflow succeeds and that URL loads.
+The [download site](https://skidadelpiladel.github.io/CachyPilot/) lives in
+`web/`. Its interactive demo uses fictional update data and has no system
+access. To preview both pages locally, run
+`python -m http.server 8000 --directory web` and open `http://localhost:8000`.
+Run `node --test web/sample-data.test.js` to check the static links and demo
+fixtures. GitHub Actions publishes changes to `web/` merged into
+`feature/update-detection`.
 
 ## How update detection works
 
