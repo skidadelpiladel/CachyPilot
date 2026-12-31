@@ -414,7 +414,9 @@ path exists.
 
 - `shell=True` is never used. Every command is an argv list executed through
   `cachypilot.system.shell` with an explicit timeout; `stdin` is not shared
-  with the terminal.
+  with the terminal. The runner caps combined standard output and standard
+  error at 16 MiB. Exceeding the cap or timing out stops the query's process
+  group and reports a command failure.
 - The GUI refuses to run with an effective UID of 0
   (`cachypilot.app.create_application`).
 - No command is run with `sudo`, `pkexec`, or automatic confirmation flags
