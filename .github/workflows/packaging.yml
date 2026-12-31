@@ -21,6 +21,11 @@ on:
       - "pyproject.toml"
       - "uv.lock"
   workflow_dispatch:
+    inputs:
+      pinned_source:
+        description: Build the beta from the checked-in PKGBUILD source pin
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -55,10 +60,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Pin package source to tested revision
+      - name: Build regular CI candidates from the tested revision
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.pinned_source }}
         run: sed -i "s/#commit=[0-9a-f]*/#commit=${GITHUB_SHA}/" packaging/arch/PKGBUILD
       - name: Install build and runtime dependencies in disposable container
-        run: pacman -S --needed --noconfirm python pyside6 flatpak pacman-contrib
+        run: pacman -S --needed --noconfirm curl diffutils python pyside6
       - name: Prepare unprivileged package builder
         run: |
           useradd --create-home builder
@@ -77,22 +83,36 @@ jobs:
           bsdtar -tf "$package" | grep -Fx usr/lib/cachypilot/cachypilot/database/store.py
           bsdtar -tf "$package" | grep -Fx usr/lib/cachypilot/cachypilot/ui/resources/style.qss
           bsdtar -xOf "$package" .PKGINFO | grep -E '^depend = (python|pyside6)'
-      - name: Test install, upgrade, launch, and removal in container
+      - name: Test the exact package in the disposable Arch container
         working-directory: packaging/arch
         run: |
           pkgname=$(sed -n 's/^pkgname=//p' PKGBUILD)
           pkgver=$(sed -n 's/^pkgver=//p' PKGBUILD)
           pkgrel=$(sed -n 's/^pkgrel=//p' PKGBUILD)
-          runuser -u builder -- git show 35c0de7:packaging/arch/PKGBUILD > PKGBUILD.previous
-          mkdir previous-build
-          cp PKGBUILD.previous previous-build/PKGBUILD
-          sed -i 's/^pkgrel=1$/pkgrel=0/' previous-build/PKGBUILD
-          chown -R builder:builder previous-build
-          previous=$(cd previous-build && runuser -u builder -- makepkg -f >/dev/null && find "$PWD" -maxdepth 1 -name '*.pkg.tar.zst' -print -quit)
+          source_commit=$(sed -n 's/.*#commit=\([0-9a-f]\{40\}\)".*/\1/p' PKGBUILD)
+          test -n "$source_commit"
+          test "$(runuser -u builder -- git -C src/cachypilot rev-parse HEAD)" = "$source_commit"
+          echo "Packaged application commit: $source_commit"
+
+          previous=cachypilot-0.1.0-0-any.pkg.tar.zst
+          curl --fail --location --retry 2 --max-time 60 --output "/tmp/$previous" \
+            "https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.0/$previous"
+          printf '%s  %s\n' d0e905fe08bfd39085376f75ab0f2e0b8c0ab76869fc1deea7e56addf794666a \
+            "/tmp/$previous" | sha256sum --check -
+          current="${pkgname}-${pkgver}-${pkgrel}-any.pkg.tar.zst"
+          test "$(vercmp "${pkgver}-${pkgrel}" 0.1.0-0)" -gt 0
+          case "$pkgver" in
+            *beta*) test "$(vercmp "${pkgver}-${pkgrel}" "${pkgver%%beta*}-1")" -lt 0 ;;
+          esac
+          test -f "$current"
+          sha256sum "$current" > "$current.sha256"
+          bsdtar -xOf "$current" .PKGINFO | grep -Fx "pkgver = ${pkgver}-${pkgrel}"
+          previous="/tmp/$previous"
           yes | pacman -U "$previous"
-          current=$(find . -maxdepth 1 -name "${pkgname}-${pkgver}-${pkgrel}-any.pkg.tar.zst" -print -quit)
-          yes | pacman -U "$current"
-          pacman -Q "$pkgname" | grep "${pkgver}-${pkgrel}"
+          pacman -Q "$pkgname" | grep -Fx "$pkgname 0.1.0-0"
+          yes | pacman -U "./$current"
+          pacman -Q "$pkgname" | grep -Fx "$pkgname ${pkgver}-${pkgrel}"
+          diff -r --exclude=__pycache__ src/cachypilot/src/cachypilot /usr/lib/cachypilot/cachypilot
           useradd --create-home --shell /bin/bash app-test
           install -d -o app-test -g app-test /tmp/cachypilot-xdg
           set +e
@@ -102,10 +122,19 @@ jobs:
           test "$result" -eq 124
           test -f /tmp/cachypilot-xdg/cachypilot/cachypilot.db
           test -f /usr/share/applications/cachypilot.desktop
+          for phase in check relaunch; do
+            runuser -u app-test -- env HOME=/home/app-test XDG_DATA_HOME=/tmp/cachypilot-xdg \
+              QT_QPA_PLATFORM=offscreen PYTHONPATH=/usr/lib/cachypilot PYTHONDONTWRITEBYTECODE=1 \
+              timeout 20 python -P "$PWD/smoke_test.py" "$phase"
+          done
           yes | pacman -R cachypilot
+          test ! -e /usr/bin/cachypilot
           test -f /tmp/cachypilot-xdg/cachypilot/cachypilot.db
+          sha256sum --check "$current.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: cachypilot-arch-package
-          path: packaging/arch/*.pkg.tar.zst
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.pinned_source && 'cachypilot-arch-beta' || 'cachypilot-arch-package' }}
+          path: |
+            packaging/arch/*.pkg.tar.zst
+            packaging/arch/*.pkg.tar.zst.sha256
           if-no-files-found: error
