@@ -619,3 +619,14 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   tests passed. No package commands ran.
 - A real Python child writing nine bytes against an eight-byte limit produced
   a command error and was reaped with a SIGKILL exit status. All 15 shell tests passed.
+
+### Prepare the 0.1.1 Beta 1 package gate
+- Pinned the Arch beta to the frozen app revision
+  `6b70906dd5c049ecc9445b61f4828190d58213ba`. The proposed tag is
+  `v0.1.1-beta.1`, and the package version is `0.1.1beta1-1`.
+- Added a pinned-source workflow dispatch, a digest-checked upgrade from the
+  published 0.1.0 package, and an installed-app smoke test using fake sources.
+  The workflow keeps the exact tested package and its SHA-256 together.
+- Both source-tree smoke phases and lightweight local syntax, version,
+  lint, format, and lock checks passed. The Arch package build and installed
+  smoke test remain pending in Actions.

@@ -1,67 +1,36 @@
 # Release readiness
 
-## 0.1.1 draft status
+## 0.1.1 Beta 1 candidate
 
-- Version metadata is advanced from 0.1.0 to 0.1.1 to include the
-  Update Check History lifecycle integration.
-- PKGBUILD source is pinned to the versioned application commit
-  `bd73af73b6828294091296259ec979003671e1ea`.
-- Workflow run `50816112140` passed both the checks and Arch package jobs. It
-  built/inspected the 0.1.1 package, upgraded from 0.1.0, launched it as a
-  normal user, and verified XDG history survives package removal. Artifact
-  `cachypilot-arch-package` is available from that run.
-- Final workflow run `50817168742` passed both jobs using the exact published
-  `0.1.0-0` package for the upgrade test and uploaded one 0.1.1 package
-  artifact. GitHub Pages build `50817168484` passed as well.
-- The 0.1.1 package is not published as a GitHub Release; no 0.1.1 release or
-  tag was created.
-- GitHub confirms the published 0.1.0 prerelease asset is
-  `cachypilot-0.1.0-0-any.pkg.tar.zst`; the final workflow used that exact
-  package revision in its upgrade test.
-- No manual 0.1.1 hardware test has been reported. The prior laptop result
-  only covers the 0.1.0 artifact.
-- The package is for Arch Linux/CachyOS only; it is not a universal Linux
-  binary. The landing-page download link leads to GitHub Releases, where the
-  package becomes available only after a release is published.
-- Do not treat the previous 0.1.0 laptop test as verification of 0.1.1.
+- Planned prerelease tag: `v0.1.1-beta.1`.
+- App version: `0.1.1`. Arch package version and release: `0.1.1beta1-1`.
+- The checked-in PKGBUILD pins frozen application commit
+  `6b70906dd5c049ecc9445b61f4828190d58213ba`. The packaging revision can carry
+  the prerelease tag without changing that app revision.
+- The previously published [0.1.0 prerelease](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.0)
+  supplies `cachypilot-0.1.0-0-any.pkg.tar.zst`, the digest-checked upgrade fixture.
+  The reported laptop installation covers that version only.
 
-## Verified
+## Gate before publication
 
-- Native update detection and review run on CachyOS/Arch-family Linux.
-- Package execution remains simulation-only; no install, upgrade, or removal
-  operation is implemented by the application.
-- `packaging/arch/PKGBUILD` builds an Arch package with system Python and
-  PySide6 dependencies, an executable, and a desktop entry.
-- Local package archive inspection confirmed launcher, desktop entry, license,
-  and Python module paths.
-- CI is configured to build the package and test install, upgrade, launch, and
-  removal in an ephemeral Arch Linux container; workflow run `50779797584`
-  passed both the checks and Arch package jobs.
-- A user manually downloaded that run's package artifact, installed it on a
-  CachyOS laptop, launched the application successfully, confirmed it worked,
-  and removed it afterward.
-- The 0.1.0 laptop result is limited to that reported installation and launch;
-  it does not cover the 0.1.1 build, reboot persistence, all features, other
-  hardware, or other Arch-based distributions.
+1. Verify ordinary PR checks and the Arch package job. Ordinary CI replaces
+   the source pin with the candidate revision to exercise the PR.
+2. On the reviewed packaging revision, run **Package and test CachyPilot**
+   with **pinned_source** enabled. This path uses the checked-in source pin.
+3. Verify both jobs passed. The Arch container checks the source commit,
+   archive contents and package version, compares installed application files
+   with that source, upgrades from the published 0.1.0 package, and launches
+   as an unprivileged user. The installed-code fixture checks synthetic source
+   availability, the compact History view and keyboard navigation, persistence
+   across a second app process, and simulation without subprocess calls.
+   Removal must leave the XDG database in place.
+4. Download the **cachypilot-arch-beta** artifact. Verify the SHA-256 checksum
+   against the actual `cachypilot-0.1.1beta1-1-any.pkg.tar.zst` file and use
+   that exact file and its `.sha256` alongside the beta release notes. The
+   workflow uploads both after rechecking the package digest. Publication
+   and the Pages download update require a separate step.
 
-## Not verified
-
-- No stable release, official repository package, or AUR package exists.
-- The manual laptop test did not cover reboot persistence, every application
-  feature, other hardware, or every supported environment.
-- AppImage is unsupported and no AppImage artifact has been built.
-- Desktop integration has not been tested across other Arch-based systems.
-
-## Requirements and limits
-
-- Supported packaging target: Arch Linux/CachyOS, `any` architecture Python
-  source package, Python 3.14+, and system PySide6.
-- Pacman update detection uses `pacman-contrib`; AUR detection uses `paru` or
-  `yay`; Flatpak detection uses `flatpak`. These are optional runtime tools.
-- A graphical session and working Qt platform plugins are required to use the
-  desktop UI. The package does not bundle Qt or the Python runtime.
-- The application must run as a normal user. User configuration, data, and
-  history stay in XDG locations and package removal leaves them in place.
-- Update execution is simulation-only. The application does not install,
-  upgrade, or remove packages. Package installation instructions install the
-  CachyPilot application itself and do not change this boundary.
+The beta still needs its pinned-source CI run and a physical desktop smoke test.
+The package targets CachyOS and Arch Linux, with system Python 3.14+ and
+PySide6. No AppImage or official repository package is included. Update
+execution is simulation-only.
