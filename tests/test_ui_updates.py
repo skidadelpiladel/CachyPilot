@@ -114,6 +114,50 @@ def wait_until(app: QApplication, predicate: Callable[[], bool], timeout: float 
     raise AssertionError("condition was not met before timeout")
 
 
+@pytest.mark.parametrize("startup", ["ready", "failed", "closing"])
+def test_startup_check_waits_for_history(
+    qapp: QApplication, tmp_path, monkeypatch: pytest.MonkeyPatch, startup: str
+) -> None:
+    database = Database(tmp_path / "history.db")
+    checks: list[None] = []
+
+    class SuccessfulManager:
+        is_checking = False
+
+        def check_updates(self) -> UpdateCheckResult:
+            checks.append(None)
+            return make_result()
+
+    def fail_history() -> None:
+        raise OSError("simulated startup failure")
+
+    if startup == "failed":
+        monkeypatch.setattr(database, "initialise", fail_history)
+    window = MainWindow(backends=[], update_manager=SuccessfulManager(), database=database)
+    try:
+        window._dashboard._check_button.click()
+        window._packages._updates_check_button.click()
+        assert window._update_worker is None
+        assert not checks
+        if startup == "closing":
+            window.close()
+
+        wait_until(qapp, lambda: window._history_worker is None and window._update_worker is None)
+
+        if startup == "closing":
+            assert not checks
+            assert not window._close_when_done
+        else:
+            assert len(checks) == 1
+            assert window._dashboard._last_result is not None
+            if startup == "ready":
+                assert len(database.list_check_history()) == 1
+            else:
+                assert "simulated startup failure" in window._dashboard._history_label.text()
+    finally:
+        window.close()
+
+
 def test_main_window_persists_completed_checks_and_shows_history(
     qapp: QApplication, tmp_path
 ) -> None:
