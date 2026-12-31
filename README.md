@@ -103,7 +103,8 @@ Clicking **Check for Updates** (Dashboard or Packages page) runs one check in a
 background thread. `UpdateManager` asks every backend in turn, records a
 per-source status, isolates failures, removes duplicates, and returns one
 unified result with a timestamp and duration. Only one check can run at a
-time.
+time. A request made while startup history is loading starts automatically
+when that work finishes, even if history is unavailable.
 
 ### Pacman: `checkupdates`
 

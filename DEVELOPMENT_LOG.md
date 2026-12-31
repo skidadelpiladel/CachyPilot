@@ -583,3 +583,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   upgrade from the published 0.1.0-0 package, launch as a normal user, and
   XDG history persistence through removal. The matching Pages build
   `50817168484` also passed.
+
+### Preserve update requests during startup
+- A check requested from Dashboard or Packages while startup history loads
+  now runs once after the history worker finishes. If history fails, the
+  dashboard shows the storage error and the check still runs. Closing the
+  window drops a pending startup request.
+- Offscreen regressions cover both buttons, successful and failed history
+  loading, and closing. All 34 focused tests and all 372 Python tests passed.

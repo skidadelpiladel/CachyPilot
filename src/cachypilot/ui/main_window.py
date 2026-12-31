@@ -49,6 +49,7 @@ class MainWindow(QMainWindow):
         self._database = database
         self._history_ready = database is None
         self._database_ready = database is None
+        self._check_after_history = False
         self._check_in_progress = False
         self._close_when_done = False
 
@@ -126,7 +127,8 @@ class MainWindow(QMainWindow):
     def request_update_check(self) -> None:
         """Start one background update check. Ignored while a check is running."""
         if not self._history_ready:
-            self.statusBar().showMessage("Preparing update history…", 4000)
+            self._check_after_history = True
+            self.statusBar().showMessage("Update check will start after history loads…")
             return
         worker_busy = self._update_worker is not None
         if self._check_in_progress or worker_busy or self._update_manager.is_checking:
@@ -165,7 +167,7 @@ class MainWindow(QMainWindow):
         self._database_ready = True
 
     def _on_history_load_failed(self, message: str) -> None:
-        self._dashboard.set_history(None)
+        self._dashboard.set_history_error(message)
         self._history_ready = True
         self._database_ready = False
         self.statusBar().showMessage(message)
@@ -180,6 +182,10 @@ class MainWindow(QMainWindow):
             self._history_worker = None
         if isinstance(worker, CheckHistoryWorker):
             worker.deleteLater()
+        if self._check_after_history:
+            self._check_after_history = False
+            if not self._close_when_done:
+                self.request_update_check()
         self._maybe_finish_close()
 
     def _save_source_filter(self, source: str) -> None:
