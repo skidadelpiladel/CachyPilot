@@ -83,11 +83,7 @@ class PackagesPage(QWidget):
         title.setObjectName("PageTitle")
         layout.addWidget(title)
 
-        note = QLabel(
-            "Read-only view. Select updates to review a plan; nothing is installed, upgraded "
-            "or removed and no privileged commands are run.",
-            self,
-        )
+        note = QLabel("Read-only. Select updates to review a plan.", self)
         note.setObjectName("Hint")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -116,6 +112,7 @@ class PackagesPage(QWidget):
         controls.addWidget(self._filter_combo)
 
         self._updates_check_button = QPushButton("Check for Updates", tab)
+        self._updates_check_button.setObjectName("PrimaryAction")
         self._updates_check_button.clicked.connect(self.check_requested.emit)
         controls.addWidget(self._updates_check_button)
         controls.addStretch(1)
@@ -139,8 +136,7 @@ class PackagesPage(QWidget):
         layout.addLayout(selection_controls)
 
         pacman_hint = QLabel(
-            "Pacman updates are selected together as a full-system upgrade; partial pacman "
-            "upgrades are not supported.",
+            "Pacman updates are selected together for a full-system upgrade.",
             tab,
         )
         pacman_hint.setObjectName("Hint")
@@ -154,6 +150,7 @@ class PackagesPage(QWidget):
 
         self._updates_errors = QLabel("", tab)
         self._updates_errors.setObjectName("ErrorText")
+        self._updates_errors.setTextFormat(Qt.TextFormat.PlainText)
         self._updates_errors.setWordWrap(True)
         self._updates_errors.setVisible(False)
         layout.addWidget(self._updates_errors)

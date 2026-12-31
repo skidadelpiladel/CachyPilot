@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -98,8 +99,7 @@ class TransactionReviewDialog(QDialog):
         layout.addWidget(title)
 
         note = QLabel(
-            "Review the selected updates. Creating a plan is read-only: no packages will be "
-            "installed, upgraded or removed, and no privileged commands will be run.",
+            "Review the selected updates. Creating a plan does not change any packages.",
             self,
         )
         note.setObjectName("Hint")
@@ -120,10 +120,15 @@ class TransactionReviewDialog(QDialog):
 
         self._warnings_box = QGroupBox("Warnings", self)
         warnings_layout = QVBoxLayout(self._warnings_box)
-        self._warnings_label = QLabel("", self._warnings_box)
-        self._warnings_label.setObjectName("WarningText")
-        self._warnings_label.setWordWrap(True)
-        warnings_layout.addWidget(self._warnings_label)
+        warnings_layout.setContentsMargins(4, 4, 4, 4)
+        self._warnings = QPlainTextEdit(self._warnings_box)
+        self._warnings.setObjectName("WarningText")
+        self._warnings.setAccessibleName("Transaction warnings")
+        self._warnings.setReadOnly(True)
+        self._warnings.setTabChangesFocus(True)
+        self._warnings.setMinimumHeight(62)
+        self._warnings.setMaximumHeight(120)
+        warnings_layout.addWidget(self._warnings)
         layout.addWidget(self._warnings_box)
 
         self._errors_label = QLabel("", self)
@@ -148,6 +153,7 @@ class TransactionReviewDialog(QDialog):
 
         buttons = QHBoxLayout()
         self._create_button = QPushButton("Create Transaction Plan", self)
+        self._create_button.setObjectName("PrimaryAction")
         self._create_button.setEnabled(False)
         self._create_button.clicked.connect(self._create_plan)
         buttons.addWidget(self._create_button)
@@ -190,12 +196,12 @@ class TransactionReviewDialog(QDialog):
         self._render_entries(self._validation.selected)
         self._render_source_info()
         if self._validation.warnings:
-            self._warnings_label.setText(
+            self._warnings.setPlainText(
                 "\n".join(f"\u2022 {warning}" for warning in self._validation.warnings)
             )
             self._warnings_box.setVisible(True)
         else:
-            self._warnings_label.setText("")
+            self._warnings.clear()
             self._warnings_box.setVisible(False)
         if self._validation.errors:
             self._errors_label.setText(

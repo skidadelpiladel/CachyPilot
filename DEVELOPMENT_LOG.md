@@ -600,3 +600,12 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Offscreen verification covered keyboard navigation, mixed source results,
   loading and storage failures, refresh, and restart persistence. All 50
   focused tests and 373 Python tests passed. Ruff and lockfile checks passed.
+
+### Improve first-beta update review at compact window sizes
+- Put Check for Updates above dashboard system information, highlighted the
+  primary actions, and shortened package hints to leave more room for rows.
+- Made transaction warnings scrollable by keyboard. Saved checks without a
+  completed result now display as incomplete in Dashboard and History.
+- Compared styled offscreen captures with synthetic data at normal and
+  compact sizes. All 67 focused tests and 374 Python tests passed. Ruff and
+  lockfile checks passed.
