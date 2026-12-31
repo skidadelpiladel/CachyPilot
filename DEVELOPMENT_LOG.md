@@ -617,3 +617,5 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Synthetic pipe tests cover the exact limit, excess on either stream or
   across both, and timeout cleanup. All 231 focused tests and 379 Python
   tests passed. No package commands ran.
+- A real Python child writing nine bytes against an eight-byte limit produced
+  a command error and was reaped with a SIGKILL exit status. All 15 shell tests passed.

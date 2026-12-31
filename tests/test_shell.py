@@ -5,8 +5,10 @@ from __future__ import annotations
 import inspect
 import os
 import signal
+import subprocess
 import sys
 from contextlib import ExitStack
+from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
@@ -77,6 +79,28 @@ def test_real_runner_tolerates_non_utf8_output() -> None:
 def test_real_runner_raises_for_missing_executable() -> None:
     with pytest.raises(CommandError):
         SubprocessCommandRunner().run(["/nonexistent/cachypilot-binary"])
+
+
+def test_real_runner_reaps_query_that_exceeds_output_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(shell, "MAX_OUTPUT_BYTES", 8)
+    children: list[subprocess.Popen[bytes]] = []
+    launch = subprocess.Popen
+
+    def track_child(argv: list[str], **options: Any) -> subprocess.Popen[bytes]:
+        child = launch(argv, **options)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(shell.subprocess, "Popen", track_child)
+    child_code = "import os, time; os.write(1, b'123456789'); time.sleep(5)"
+
+    with pytest.raises(CommandError, match="8-byte output limit"):
+        SubprocessCommandRunner().run([sys.executable, "-c", child_code], timeout=3)
+
+    (child,) = children
+    assert child.returncode == -signal.SIGKILL
 
 
 def test_command_result_ok_property() -> None:
