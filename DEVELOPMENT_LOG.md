@@ -609,3 +609,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Compared styled offscreen captures with synthetic data at normal and
   compact sizes. All 67 focused tests and 374 Python tests passed. Ruff and
   lockfile checks passed.
+
+### Bound captured output from package queries
+- The shared argv-only runner caps combined stdout and stderr at 16 MiB.
+  It stops its query process group on timeout or excess output and reports
+  a typed command error. It also disconnects stdin from the terminal.
+- Synthetic pipe tests cover the exact limit, excess on either stream or
+  across both, and timeout cleanup. All 231 focused tests and 379 Python
+  tests passed. No package commands ran.
