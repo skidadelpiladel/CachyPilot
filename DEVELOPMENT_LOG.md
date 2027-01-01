@@ -645,3 +645,5 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Move the update summary, check action and source results to the top of the Dashboard. Apply the demo’s charcoal and green palette with distinct warning rows and visible keyboard focus.
 
 - Group the update total and primary action, give each source its own count card, and place analysis beside recent history. Verified synthetic Qt renders at 1120×720 and 800×540, including the pending partial-result changes in a disposable copy.
+
+- Apply the selected Midnight Blue palette to native widgets and navigation icons. Verified the desktop dashboard matches preview C byte for byte and inspected Dashboard, Packages, History and Review at 1120×720 and 800×540 with synthetic data.

@@ -129,7 +129,7 @@ class MainWindow(QMainWindow):
             pixmap = self.style().standardIcon(icon).pixmap(self._navigation.iconSize())
             with QPainter(pixmap) as painter:
                 painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-                painter.fillRect(pixmap.rect(), QColor("#c4dac6"))
+                painter.fillRect(pixmap.rect(), QColor("#c0caf5"))
             item = QListWidgetItem(QIcon(pixmap), label)
             item.setSizeHint(QSize(0, 36))
             self._navigation.addItem(item)
