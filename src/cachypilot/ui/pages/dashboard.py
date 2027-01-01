@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QFrame,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -46,22 +47,21 @@ class DashboardPage(QWidget):
         self._status_worker: BackendStatusWorker | None = None
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
-        layout.setSpacing(18)
+        layout.setContentsMargins(20, 16, 20, 20)
+        layout.setSpacing(12)
 
         title = QLabel("Dashboard", self)
         title.setObjectName("PageTitle")
-        layout.addWidget(title)
+        heading = QHBoxLayout()
+        heading.addWidget(title, 1)
+        layout.addLayout(heading)
 
-        actions = QHBoxLayout()
         self._check_button = QPushButton("Check for Updates", self)
         self._check_button.setObjectName("PrimaryAction")
         self._check_button.clicked.connect(self.check_requested.emit)
-        actions.addWidget(self._check_button)
         self._refresh_button = QPushButton("Refresh system info", self)
         self._refresh_button.clicked.connect(self.refresh)
-        actions.addWidget(self._refresh_button)
-        actions.addStretch(1)
+        heading.addWidget(self._refresh_button)
 
         cards = QGridLayout()
         cards.setSpacing(12)
@@ -74,42 +74,60 @@ class DashboardPage(QWidget):
         cards.addWidget(self._host_card, 1, 0)
         cards.addWidget(self._arch_card, 1, 1)
 
-        updates = QGroupBox("Update overview", self)
+        updates = QFrame(self)
         updates.setObjectName("DashboardUpdates")
-        updates_layout = QVBoxLayout(updates)
-        updates_layout.setSpacing(8)
-
+        updates_layout = QGridLayout(updates)
+        updates_layout.setContentsMargins(18, 14, 18, 14)
+        updates_layout.setColumnStretch(0, 1)
         self._total_updates_label = QLabel("Updates not checked yet", updates)
         self._total_updates_label.setObjectName("UpdateSummary")
         self._total_updates_label.setWordWrap(True)
-        updates_layout.addWidget(self._total_updates_label)
-        updates_layout.addLayout(actions)
-
-        self._count_labels: dict[BackendKind, QLabel] = {}
-        for kind in BackendKind:
-            label = QLabel(self)
-            label.setObjectName("UpdateCountRow")
-            label.setWordWrap(True)
-            self._count_labels[kind] = label
-            updates_layout.addWidget(label)
-        self._render_update_counts()
-
+        updates_layout.addWidget(self._total_updates_label, 0, 0)
         self._last_check_label = QLabel("Last check: never", updates)
         self._last_check_label.setObjectName("Hint")
         self._last_check_label.setWordWrap(True)
-        updates_layout.addWidget(self._last_check_label)
-
-        self._intelligence_label = QLabel("Update analysis appears after a check.", updates)
-        self._intelligence_label.setObjectName("Hint")
-        self._intelligence_label.setWordWrap(True)
-        updates_layout.addWidget(self._intelligence_label)
-
+        updates_layout.addWidget(self._last_check_label, 1, 0)
+        updates_layout.addWidget(self._check_button, 0, 1, 2, 1)
+        QWidget.setTabOrder(self._check_button, self._refresh_button)
         self._update_error_label = QLabel("", updates)
         self._update_error_label.setObjectName("ErrorText")
         self._update_error_label.setWordWrap(True)
         self._update_error_label.setVisible(False)
-        updates_layout.addWidget(self._update_error_label)
+        updates_layout.addWidget(self._update_error_label, 2, 0, 1, 2)
         layout.addWidget(updates)
+
+        counts = QHBoxLayout()
+        self._count_labels: dict[BackendKind, QLabel] = {}
+        self._metrics: dict[BackendKind, QLabel] = {}
+        for kind in BackendKind:
+            card = QFrame(self)
+            card.setObjectName("SourceCard")
+            column = QVBoxLayout(card)
+            column.setContentsMargins(14, 10, 14, 12)
+            column.setSpacing(3)
+            metric = QLabel(card)
+            metric.setObjectName("SourceMetric")
+            metric.setAccessibleName(f"{kind.value} updates")
+            self._metrics[kind] = metric
+            column.addWidget(metric)
+            label = QLabel(card)
+            label.setObjectName("UpdateCountRow")
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            label.setWordWrap(True)
+            self._count_labels[kind] = label
+            column.addWidget(label, 1, Qt.AlignmentFlag.AlignTop)
+            counts.addWidget(card, 1)
+        layout.addLayout(counts)
+        self._render_update_counts()
+
+        panels = QHBoxLayout()
+        analysis = QGroupBox("Update analysis", self)
+        analysis_layout = QVBoxLayout(analysis)
+        self._intelligence_label = QLabel("Update analysis appears after a check.", analysis)
+        self._intelligence_label.setObjectName("Hint")
+        self._intelligence_label.setWordWrap(True)
+        analysis_layout.addWidget(self._intelligence_label, 0, Qt.AlignmentFlag.AlignTop)
+        panels.addWidget(analysis, 1)
 
         history = QGroupBox("Recent update checks", self)
         history_layout = QVBoxLayout(history)
@@ -117,7 +135,9 @@ class DashboardPage(QWidget):
         self._history_label.setObjectName("Hint")
         self._history_label.setWordWrap(True)
         history_layout.addWidget(self._history_label)
-        layout.addWidget(history)
+        panels.addWidget(history, 1)
+        layout.addLayout(panels)
+        layout.addLayout(cards)
 
         sources = QGroupBox("Package sources", self)
         sources_layout = QVBoxLayout(sources)
@@ -130,7 +150,6 @@ class DashboardPage(QWidget):
             self._source_labels[backend.kind] = label
             sources_layout.addWidget(label)
         layout.addWidget(sources)
-        layout.addLayout(cards)
         layout.addStretch(1)
 
         self.refresh()
@@ -215,6 +234,9 @@ class DashboardPage(QWidget):
         result = self._last_result
         for kind, label in self._count_labels.items():
             status = result.status_for(kind) if result else None
+            metric = self._metrics[kind]
+            success = status is not None and status.status is SourceStatus.SUCCESS
+            metric.setText(str(status.update_count) if success else "—")
             attention = status is not None and status.status in (
                 SourceStatus.FAILED,
                 SourceStatus.UNAVAILABLE,

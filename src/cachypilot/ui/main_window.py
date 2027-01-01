@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import QSize
+from PySide6.QtGui import QColor, QIcon, QPainter
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -14,6 +15,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QScrollArea,
     QStackedWidget,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -28,7 +30,7 @@ from .pages.history import HistoryPage
 from .pages.packages import PackagesPage
 from .workers import CheckHistoryWorker, DatabaseMetaWorker, UpdateCheckWorker
 
-SIDEBAR_WIDTH = 210
+SIDEBAR_WIDTH = 174
 
 
 class MainWindow(QMainWindow):
@@ -119,8 +121,16 @@ class MainWindow(QMainWindow):
         self._navigation.setObjectName("Navigation")
         self._navigation.setFrameShape(QListWidget.Shape.NoFrame)
         self._navigation.setIconSize(QSize(18, 18))
-        for label in ("Dashboard", "Packages", "History"):
-            item = QListWidgetItem(label)
+        for label, icon in (
+            ("Dashboard", QStyle.StandardPixmap.SP_ComputerIcon),
+            ("Packages", QStyle.StandardPixmap.SP_DirIcon),
+            ("History", QStyle.StandardPixmap.SP_FileDialogDetailedView),
+        ):
+            pixmap = self.style().standardIcon(icon).pixmap(self._navigation.iconSize())
+            with QPainter(pixmap) as painter:
+                painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+                painter.fillRect(pixmap.rect(), QColor("#c4dac6"))
+            item = QListWidgetItem(QIcon(pixmap), label)
             item.setSizeHint(QSize(0, 36))
             self._navigation.addItem(item)
 
