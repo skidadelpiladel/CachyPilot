@@ -645,3 +645,5 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Recommend review when a package source fails, even for a small known batch. The explanation names failed sources and retains the observed count.
 
 - Flatpak partial checks carry an explicit flag so the recommendation can prompt review without classifying ordinary warnings as failures.
+
+- Save the overall History outcome as partial when a successful source reports an incomplete check, keeping its observed count and warning.

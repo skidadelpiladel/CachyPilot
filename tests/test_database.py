@@ -18,6 +18,7 @@ from cachypilot.updates import (
     SourceStatus,
     UpdateAnalysis,
     UpdateCheckResult,
+    analyse_updates,
 )
 
 
@@ -64,6 +65,34 @@ def test_history_persists_source_statuses_and_outcomes(tmp_path: Path) -> None:
     }
     aur = next(source for source in entry.sources if source.source == "aur")
     assert aur.reason == "not installed" and aur.error is None
+
+
+def test_history_records_partial_successful_source(tmp_path: Path) -> None:
+    db = Database(tmp_path / "history.db")
+    db.migrate()
+    update = Update(
+        "org.example.App", "Example", "1", "2", BackendKind.FLATPAK, installation="user"
+    )
+    warning = "flatpak list --system failed: metadata unavailable"
+    statuses = tuple(
+        BackendCheckStatus(kind, SourceStatus.SUCCESS, 1, warnings=(warning,), partial=True)
+        if kind is BackendKind.FLATPAK
+        else BackendCheckStatus(kind, SourceStatus.SUCCESS, 0)
+        for kind in BackendKind
+    )
+    now = datetime.now(UTC)
+    result = UpdateCheckResult((update,), statuses, now, now)
+    run_id = db.begin_check(result.started_at)
+    db.complete_check(run_id, result, analyse_updates(result))
+
+    entry = db.list_check_history()[0]
+    assert entry.outcome.value == "partial"
+    assert entry.total_updates == 1
+    assert entry.recommendation == Recommendation.REVIEW_RECOMMENDED.value
+    assert [saved.message for saved in entry.warnings] == [warning]
+    flatpak = next(source for source in entry.sources if source.source == "flatpak")
+    assert flatpak.status is SourceStatus.SUCCESS
+    assert flatpak.update_count == 1
 
 
 @pytest.mark.parametrize(
