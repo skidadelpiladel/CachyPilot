@@ -174,6 +174,11 @@ when that work finishes, even if history is unavailable.
   At 100 updates it recommends review; at 200 it calls out the large-batch
   threshold. These thresholds are configurable through the pure analysis API,
   and large volume alone is explicitly not evidence of danger.
+  A failed or partially successful source also prompts review because the
+  detected count may be incomplete.
+- The dashboard suggests reviewing a non-ignored pacman `mesa` update if
+  graphics feel slow. Performance benefits are unknown. Failed or partial
+  checks show retry guidance instead.
 - Security advisory coverage is currently unavailable: no trusted advisory
   provider is integrated. This is shown as unknown, never as “no advisories.”
   High-priority and urgent recommendations require verified, traceable advisory

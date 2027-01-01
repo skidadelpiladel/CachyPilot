@@ -656,3 +656,15 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 
 - Show detected update counts and a source share ring for complete checks. Inspect the latest eight saved checks from the keyboard or mouse. Only successful results have bars. Review Packages opens the current result, keeping historical metadata separate.
 - Verified the empty, single and mixed cases at 1120×720 and 800×540 with synthetic data. Checked navigation, warning details, package rows and mocked check/refresh paths. Verified the pending partial-check and Mesa guidance in an isolated combined copy.
+
+## Recommendations after source failures
+
+- Recommend review when a package source fails, even for a small known batch. The explanation names failed sources and retains the observed count.
+
+- Flatpak partial checks carry an explicit flag so the recommendation can prompt review without classifying ordinary warnings as failures.
+
+- Save the overall History outcome as partial when a successful source reports an incomplete check, keeping its observed count and warning.
+
+## Contextual graphics guidance
+
+- Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.

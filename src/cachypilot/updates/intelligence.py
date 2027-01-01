@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .manager import UpdateCheckResult
+from ..core.models import BackendKind
+from .manager import SourceStatus, UpdateCheckResult
 
 
 class Recommendation(StrEnum):
@@ -74,6 +75,25 @@ def analyse_updates(
         explanation = (
             f"{total} updates are available; this is below the "
             f"{review_threshold}-update review threshold."
+        )
+    incomplete_sources = [
+        status.kind.value
+        for status in result.statuses
+        if status.status is SourceStatus.FAILED or status.partial
+    ]
+    if incomplete_sources:
+        recommendation = Recommendation.REVIEW_RECOMMENDED
+        explanation += (
+            f" Source checks were incomplete ({', '.join(incomplete_sources)}), "
+            "so updates may be missing. Retry the check."
+        )
+    elif any(
+        update.source is BackendKind.PACMAN and update.package_id == "mesa" and not update.ignored
+        for update in result.updates
+    ):
+        explanation += (
+            " If graphics feel sluggish, review the mesa update in Packages. "
+            "Performance benefits are unknown."
         )
     if advisory_coverage is AdvisoryCoverage.UNAVAILABLE:
         explanation += " Security advisory data is unavailable, so security status is unknown."

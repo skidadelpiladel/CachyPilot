@@ -30,6 +30,7 @@ class BackendCheckStatus:
     reason: str | None = None
     duration_seconds: float = 0.0
     warnings: tuple[str, ...] = ()
+    partial: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.kind, BackendKind) or not isinstance(self.status, SourceStatus):
@@ -195,6 +196,9 @@ class UpdateManager:
                     ):
                         raise TypeError("backend warnings must be a sequence of strings")
                     warnings = tuple(raw_warnings)
+                    partial = getattr(backend, "last_check_partial", False)
+                    if not isinstance(partial, bool):
+                        raise TypeError("backend partial-check flag must be boolean")
                 except (BackendUnavailableError, UpdateToolUnavailableError) as exc:
                     statuses.append(
                         BackendCheckStatus(
@@ -238,6 +242,7 @@ class UpdateManager:
                         update_count=accepted,
                         duration_seconds=time.monotonic() - backend_started,
                         warnings=warnings,
+                        partial=partial,
                     )
                 )
 
