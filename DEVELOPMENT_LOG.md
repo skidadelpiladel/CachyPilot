@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## History source count consistency
+
+- Check persisted counts against the updates for each source, even when the overall total matches. Invalid completion leaves the original run available for a valid retry.
