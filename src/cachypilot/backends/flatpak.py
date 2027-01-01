@@ -58,6 +58,7 @@ def parse_flatpak_updates(
 ) -> list[Update]:
     """Parse ``flatpak remote-ls --updates`` rows for one installation."""
     updates: list[Update] = []
+    versions_by_ref: dict[tuple[bool, str, str], str] = {}
     for raw_line in output.splitlines():
         if not raw_line.strip():
             continue
@@ -73,6 +74,11 @@ def parse_flatpak_updates(
         is_runtime = raw_ref.startswith("runtime/")
         package_id = normalized_ref if is_runtime else (application or normalized_ref)
         display_name = name or application or package_id
+        ref_key = (is_runtime, normalized_ref, origin)
+        if versions_by_ref.setdefault(ref_key, version) != version:
+            raise UpdateParseError(
+                f"conflicting Flatpak update versions for {raw_ref!r} from {origin!r}"
+            )
         updates.append(
             Update(
                 package_id=package_id,
