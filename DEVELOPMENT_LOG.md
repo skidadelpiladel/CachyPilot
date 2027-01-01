@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Duplicate update rows in transaction plans
+
+- Reject a malformed result containing duplicate package identities before creating a plan. Repeated selection keys still represent one selected update.
