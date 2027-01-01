@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## AUR helper overrides
+
+- Reject unsupported explicit helper names before executable lookup. Automatic detection and explicit paru or yay selection remain supported.
