@@ -162,7 +162,7 @@ class ExecutionService:
         """Validate an execution request without running a backend."""
         if not isinstance(request, ExecutionRequest):
             raise InvalidExecutionRequestError("expected an ExecutionRequest")
-        if not request.confirmed:
+        if request.confirmed is not True:
             raise ConfirmationRequiredError(
                 "Explicit user confirmation is required before execution."
             )

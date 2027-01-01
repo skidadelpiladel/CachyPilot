@@ -419,6 +419,17 @@ class TestTransactionPlanning:
                 now=NOW,
             )
 
+    @pytest.mark.parametrize("confirmed", [1, "false"])
+    def test_rejects_non_boolean_confirmation(self, confirmed: object) -> None:
+        with pytest.raises(ConfirmationRequiredError):
+            create_transaction_plan(
+                make_result(),
+                ALL_KEYS,
+                confirmed=confirmed,  # type: ignore[arg-type]
+                backends=make_backends(),
+                now=NOW,
+            )
+
     def test_creates_validated_plan_without_executing(self) -> None:
         backends = make_backends()
         result = make_result()

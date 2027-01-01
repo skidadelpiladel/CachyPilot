@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Explicit transaction confirmation
+
+- Require boolean True when creating a transaction plan or preparing a simulation. Pure tests reproduce previously accepted truthy values.

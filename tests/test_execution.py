@@ -282,8 +282,9 @@ class TestPlanImmutabilityAndValidation:
         with pytest.raises(AttributeError):
             plan.entries[0].available_version = "9.9"  # type: ignore[misc]
 
-    def test_missing_confirmation_is_rejected(self) -> None:
-        request = make_request(confirmed=False)
+    @pytest.mark.parametrize("confirmed", [False, 1, "false"])
+    def test_missing_confirmation_is_rejected(self, confirmed: object) -> None:
+        request = make_request(confirmed=confirmed)  # type: ignore[arg-type]
         service = make_service()
         with pytest.raises(ConfirmationRequiredError):
             service.prepare(request)
