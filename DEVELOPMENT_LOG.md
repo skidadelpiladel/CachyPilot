@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Distribution metadata fallback
+
+- Read the vendor os-release file when the default path is missing. Keep locally supplied metadata authoritative and avoid fallback for explicit custom paths.
