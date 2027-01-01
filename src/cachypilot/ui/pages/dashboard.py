@@ -49,7 +49,7 @@ class DashboardPage(QWidget):
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(18)
 
-        title = QLabel("System overview", self)
+        title = QLabel("Dashboard", self)
         title.setObjectName("PageTitle")
         layout.addWidget(title)
 
@@ -62,7 +62,6 @@ class DashboardPage(QWidget):
         self._refresh_button.clicked.connect(self.refresh)
         actions.addWidget(self._refresh_button)
         actions.addStretch(1)
-        layout.addLayout(actions)
 
         cards = QGridLayout()
         cards.setSpacing(12)
@@ -74,9 +73,9 @@ class DashboardPage(QWidget):
         cards.addWidget(self._kernel_card, 0, 1)
         cards.addWidget(self._host_card, 1, 0)
         cards.addWidget(self._arch_card, 1, 1)
-        layout.addLayout(cards)
 
-        updates = QGroupBox("Updates", self)
+        updates = QGroupBox("Update overview", self)
+        updates.setObjectName("DashboardUpdates")
         updates_layout = QVBoxLayout(updates)
         updates_layout.setSpacing(8)
 
@@ -84,6 +83,7 @@ class DashboardPage(QWidget):
         self._total_updates_label.setObjectName("UpdateSummary")
         self._total_updates_label.setWordWrap(True)
         updates_layout.addWidget(self._total_updates_label)
+        updates_layout.addLayout(actions)
 
         self._count_labels: dict[BackendKind, QLabel] = {}
         for kind in BackendKind:
@@ -130,6 +130,7 @@ class DashboardPage(QWidget):
             self._source_labels[backend.kind] = label
             sources_layout.addWidget(label)
         layout.addWidget(sources)
+        layout.addLayout(cards)
         layout.addStretch(1)
 
         self.refresh()
@@ -213,10 +214,15 @@ class DashboardPage(QWidget):
     def _render_update_counts(self) -> None:
         result = self._last_result
         for kind, label in self._count_labels.items():
-            if result is None:
-                label.setText(f"{kind.value}: not checked")
-                continue
-            status = result.status_for(kind)
+            status = result.status_for(kind) if result else None
+            attention = status is not None and status.status in (
+                SourceStatus.FAILED,
+                SourceStatus.UNAVAILABLE,
+            )
+            if label.property("sourceAttention") != attention:
+                label.setProperty("sourceAttention", attention)
+                label.style().unpolish(label)
+                label.style().polish(label)
             if status is None:
                 label.setText(f"{kind.value}: not checked")
             elif status.status is SourceStatus.SUCCESS:

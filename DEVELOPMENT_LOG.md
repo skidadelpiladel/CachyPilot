@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Native Dashboard visual hierarchy
+
+- Move the update summary, check action and source results to the top of the Dashboard. Apply the demo’s charcoal and green palette with distinct warning rows and visible keyboard focus.
