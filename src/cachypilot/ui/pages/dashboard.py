@@ -242,7 +242,11 @@ class DashboardPage(QWidget):
     def set_check_result(self, result: UpdateCheckResult) -> None:
         self._last_result = result
         self._update_error_label.setVisible(False)
-        if result.total == 0:
+        if result.total == 0 and any(
+            status.status is not SourceStatus.SUCCESS for status in result.statuses
+        ):
+            self._total_updates_label.setText("No updates found (check incomplete)")
+        elif result.total == 0:
             self._total_updates_label.setText("No updates available")
         else:
             self._total_updates_label.setText(f"{result.total} update(s) available")

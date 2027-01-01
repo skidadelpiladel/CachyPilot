@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Dashboard summary for incomplete checks
+
+- Qualify zero-update results when a source check is incomplete. A synthetic AUR timeout reproduces the misleading Dashboard headline.
