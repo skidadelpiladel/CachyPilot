@@ -29,6 +29,15 @@ test("local links resolve and screenshots describe the actual app", async () => 
   }
   assert.equal([...html.matchAll(/<img [^>]+ alt="[^"]+"/g)].length, 4);
   assert.match(html, /illustrative sample data/);
+  assert.match(html, /Upcoming desktop UI preview · sample data · not in Beta 1/);
+  const previews = [...html.matchAll(/<a class="screenshot" href="([^"]+)"[^>]*>\s*<img src="([^"]+)" width="(\d+)" height="(\d+)"/g)];
+  assert.equal(previews.length, 4);
+  for (const [, href, src, width, height] of previews) {
+    assert.equal(href, src);
+    const png = await readFile(new URL(src, page));
+    assert.equal(png.readUInt32BE(16), Number(width), src);
+    assert.equal(png.readUInt32BE(20), Number(height), src);
+  }
 });
 
 test("demo sample data is deterministic and includes an unavailable source", () => {
