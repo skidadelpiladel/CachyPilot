@@ -13,7 +13,7 @@ QStackedWidget {
 }
 
 #Sidebar {
-    background-color: #161721;
+    background-color: #11141d;
     border-right: 1px solid #394465;
 }
 
@@ -69,7 +69,7 @@ QStackedWidget {
 
 #Navigation::item {
     border-radius: 6px;
-    padding: 6px 8px;
+    padding: 6px 10px;
     color: #c0caf5;
 }
 
@@ -244,36 +244,84 @@ QComboBox QAbstractItemView {
     selection-background-color: #334776;
 }
 
-#DashboardUpdates {
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-        stop:0 #293958, stop:1 #212439);
-    border: 1px solid #334776;
-    border-radius: 14px;
+#Dashboard {
+    background: #0e1017;
 }
 
-#DashboardUpdates QLabel,
-#SourceCard QLabel,
-#StatusCard QLabel {
+#Dashboard QLabel, #Dashboard #StatusCard {
     background: transparent;
+    border: none;
 }
 
-#UpdateSummary {
-    font-size: 32px;
-    font-weight: 600;
-    color: #aac7ff;
-}
-
-#SourceCard {
-    background-color: #24283b;
-    border: 1px solid #394465;
+#Dashboard #DashboardUpdates {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 #a8c8ff, stop:1 #7aa2f7);
+    border: 1px solid #b7d1ff;
     border-radius: 12px;
 }
 
-#SourceMetric {
-    color: #dce4ff;
-    font-size: 28px;
-    font-family: "Adwaita Mono", "DejaVu Sans Mono", monospace;
+#Dashboard #DashboardUpdates QLabel {
+    color: #101b36;
+}
+
+#SourceCard, #Panel {
+    background-color: #171a24;
+    border: 1px solid #2d3241;
+    border-radius: 11px;
+}
+
+#MetricHeading, #PanelHeading {
+    color: #eef3ff;
     font-weight: 600;
+}
+
+#PanelHeading {
+    font-size: 16px;
+}
+
+#SourceMetric {
+    color: #eef3ff;
+    font-size: 34px;
+    font-weight: 600;
+}
+
+#Dashboard #Badge {
+    padding: 3px 5px;
+    color: #ffc77b;
+    background-color: #352921;
+    border-radius: 5px;
+    font-size: 11px;
+}
+
+#Dashboard #Badge[checkedSource="true"] {
+    color: #78dbc3;
+    background-color: #142b28;
+    border: 1px solid #284039;
+}
+
+#Breadcrumb, #Guidance {
+    color: #b8c6df;
+    font-size: 13px;
+}
+
+#Dashboard #CardValue {
+    font-size: 14px;
+}
+
+#ReviewPackages, #DetailsToggle {
+    color: #bdd4ff;
+    background: #23385b;
+    border: 1px solid #385585;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 600;
+}
+#DetailsToggle {
+    background: transparent;
+    padding: 4px 8px;
+}
+#ReviewPackages:focus, #DetailsToggle:focus {
+    border-color: #d6e5ff;
 }
 
 #UpdateCountRow {
@@ -335,4 +383,19 @@ QTableWidget::indicator {
     color: #aac7ff;
     font-size: 18px;
     font-weight: 600;
+}
+
+#SmallMetric {
+    font-size: 21px;
+    font-weight: 600;
+}
+
+QPushButton#ActivityColumn {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 0;
+}
+QPushButton#ActivityColumn:hover, QPushButton#ActivityColumn:focus {
+    border-color: #aac7ff;
+    background: rgba(122, 162, 247, 24);
 }

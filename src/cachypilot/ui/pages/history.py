@@ -91,6 +91,13 @@ class HistoryPage(QWidget):
         else:
             self._summary.setText("Check for updates on the Dashboard to start your history.")
 
+    def select_check(self, run_id: str) -> None:
+        for row, entry in enumerate(self._entries):
+            if entry.run_id == run_id:
+                self._list.setCurrentRow(row)
+                self._list.setFocus()
+                return
+
     def set_history_error(self, message: str) -> None:
         self._status.setText(message)
         self._summary.setVisible(bool(self._entries))
@@ -148,5 +155,8 @@ class HistoryPage(QWidget):
         if entry.warnings:
             lines.extend(("", "Warnings"))
             lines.extend(f"{warning.source}: {warning.message}" for warning in entry.warnings)
+        lines.extend(
+            ("", "Checks detect updates only. Package names and versions are not saved in History.")
+        )
         self._details.setMaximumHeight((len(lines) + 4) * self._details.fontMetrics().lineSpacing())
         self._details.setPlainText("\n".join(lines))

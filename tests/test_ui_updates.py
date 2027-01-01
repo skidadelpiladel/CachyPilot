@@ -353,6 +353,68 @@ class FailingManager:
         raise RuntimeError("backend manager exploded")
 
 
+def test_dashboard_activity_and_package_navigation(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from cachypilot.database.store import CheckHistoryEntry, CheckOutcome
+    from cachypilot.ui.widgets.activity import source_shares
+
+    monkeypatch.setattr(DashboardPage, "refresh", lambda self: None)
+    window = MainWindow(backends=[])
+    page = window._dashboard
+    window.resize(800, 540)
+    window.show()
+    try:
+        result = make_result(sample_updates())
+        window._on_update_check_finished(result)
+        assert sum(source_shares(result).values()) == result.total
+        assert not source_shares(make_result())
+        assert not source_shares(
+            make_result(sample_updates()[:1], failed={BackendKind.AUR: "error"})
+        )
+        window._show_history(())
+        assert page._chart.isHidden()
+        entries = tuple(
+            CheckHistoryEntry(
+                str(i), stamp, stamp, CheckOutcome.SUCCESS, i, "normal", "unavailable", (), ()
+            )
+            for i in range(9)
+            for stamp in [(result.started_at - timedelta(days=i)).isoformat()]
+        )
+        window._show_history(entries[:1])
+        assert page._chart.isHidden() and not page._single.isHidden()
+        page._single.click()
+        assert window._stack.currentWidget() is window._history
+        window._navigation.setCurrentRow(0)
+        entries = (
+            entries[0],
+            replace(entries[1], outcome=CheckOutcome.FAILED, total_updates=0),
+            *entries[2:],
+        )
+        window._show_history(entries)
+        qapp.processEvents()
+        assert page._chart.entries == entries[:8][::-1]
+        column = page._chart.layout().itemAt(6).widget()
+        assert "failed" in column.accessibleName() and "0 updates" not in column.accessibleName()
+        column.setFocus()
+        QTest.keyClick(column, Qt.Key.Key_Space)
+        assert window._history._list.currentRow() == 1
+        assert "not saved" in window._history._details.toPlainText()
+        window._navigation.setCurrentRow(0)
+        QTest.mouseClick(page._chart.layout().itemAt(0).widget(), Qt.MouseButton.LeftButton)
+        assert window._history._list.currentRow() == 7
+        window._navigation.setCurrentRow(0)
+        window._packages._tabs.setCurrentIndex(1)
+        page._review_button.click()
+        assert window._stack.currentWidget() is window._packages
+        assert window._packages._tabs.currentIndex() == 0
+        assert window._packages._updates_table.rowCount() == result.total
+        page.set_history_error("storage unavailable")
+        assert page._chart.isHidden() and not page._chart.entries
+    finally:
+        window.close()
+
+
 class TestDashboardUpdates:
     def test_checking_state_disables_button(self, qapp: QApplication) -> None:
         page = make_dashboard(qapp)

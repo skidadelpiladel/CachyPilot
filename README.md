@@ -374,7 +374,10 @@ package-manager conflict checks atomically on the privileged side.
   is transactional and records are immutable after completion. Startup loads
   recent history asynchronously; completed checks are persisted in the update
   worker. The History page shows the latest 50 saved checks with per-source
-  outcomes, warnings and analysis. The dashboard shows the latest five.
+  outcomes, warnings and analysis. The dashboard shows the latest eight checks,
+  plotting only successful totals. Select a date with a click or Tab and Space
+  to see the saved source counts and warnings. Package names and versions are
+  available for the current result in Packages and are not saved in History.
   Saved checks without a completed result appear as incomplete.
   History compares the selected count with the preceding saved check only
   when both checks succeeded.

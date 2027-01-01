@@ -96,6 +96,10 @@ class PackagesPage(QWidget):
 
     # ------------------------------------------------------------------ updates
 
+    def show_updates(self) -> None:
+        self._tabs.setCurrentIndex(0)
+        self._updates_table.setFocus()
+
     def _build_updates_tab(self) -> QWidget:
         tab = QWidget(self)
         layout = QVBoxLayout(tab)

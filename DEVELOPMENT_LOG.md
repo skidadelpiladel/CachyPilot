@@ -651,3 +651,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Refine Midnight Blue typography, sidebar spacing, table density and saved-check list sizing. Replace visible em dashes with separators or N/A while preserving external values. Verified synthetic offscreen screens at both sizes using Adwaita Sans and Adwaita Mono.
 
 - Split History into a saved-check list and compact details. Compare adjacent successful results only. Checked empty, single and mixed histories, keyboard selection and warning scrolling at two sizes in synthetic offscreen Qt.
+
+## Interactive Midnight Blue dashboard
+
+- Show detected update counts and a source share ring for complete checks. Inspect the latest eight saved checks from the keyboard or mouse. Only successful results have bars. Review Packages opens the current result, keeping historical metadata separate.
+- Verified the empty, single and mixed cases at 1120×720 and 800×540 with synthetic data. Checked navigation, warning details, package rows and mocked check/refresh paths. Verified the pending partial-check and Mesa guidance in an isolated combined copy.
