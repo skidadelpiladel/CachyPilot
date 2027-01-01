@@ -87,14 +87,21 @@ class PackageBackend(ABC):
         self._runner = runner or SubprocessCommandRunner()
         self._which = which
         self._last_warnings: tuple[str, ...] = ()
+        self._last_check_partial = False
 
     @property
     def last_warnings(self) -> tuple[str, ...]:
         """Non-fatal warnings produced by the most recent update check."""
         return self._last_warnings
 
-    def _set_last_warnings(self, warnings: Sequence[str]) -> None:
+    @property
+    def last_check_partial(self) -> bool:
+        """Whether the latest successful check missed part of this source."""
+        return self._last_check_partial
+
+    def _set_last_warnings(self, warnings: Sequence[str], *, partial: bool = False) -> None:
         self._last_warnings = tuple(warnings)
+        self._last_check_partial = partial
 
     @property
     def executable_name(self) -> str:

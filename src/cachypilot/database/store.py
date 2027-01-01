@@ -231,7 +231,7 @@ class Database:
         values = set(states.values())
         outcome = (
             CheckOutcome.SUCCESS
-            if values == {SourceStatus.SUCCESS}
+            if values == {SourceStatus.SUCCESS} and not any(s.partial for s in by_source.values())
             else CheckOutcome.FAILED
             if values <= {SourceStatus.FAILED, SourceStatus.UNAVAILABLE}
             else CheckOutcome.PARTIAL

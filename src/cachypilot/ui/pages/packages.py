@@ -36,6 +36,7 @@ def _make_table(parent: QWidget, headers: list[str]) -> QTableWidget:
     table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     table.verticalHeader().setVisible(False)
+    table.verticalHeader().setDefaultSectionSize(27)
     header = table.horizontalHeader()
     header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
     header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -94,6 +95,10 @@ class PackagesPage(QWidget):
         layout.addWidget(self._tabs, 1)
 
     # ------------------------------------------------------------------ updates
+
+    def show_updates(self) -> None:
+        self._tabs.setCurrentIndex(0)
+        self._updates_table.setFocus()
 
     def _build_updates_tab(self) -> QWidget:
         tab = QWidget(self)
@@ -255,12 +260,12 @@ class PackagesPage(QWidget):
                 )
                 self._updates_table.setItem(row, 1, package_item)
                 self._updates_table.setItem(
-                    row, 2, QTableWidgetItem(update.installed_version or "\u2014")
+                    row, 2, QTableWidgetItem(update.installed_version or "N/A")
                 )
                 self._updates_table.setItem(
-                    row, 3, QTableWidgetItem(update.available_version or "\u2014")
+                    row, 3, QTableWidgetItem(update.available_version or "N/A")
                 )
-                remote = update.repository or "\u2014"
+                remote = update.repository or "N/A"
                 if update.installation:
                     remote = f"{remote} ({update.installation})"
                 self._updates_table.setItem(row, 4, QTableWidgetItem(remote))
@@ -268,7 +273,7 @@ class PackagesPage(QWidget):
             self._updating_items = False
 
         if result.total == 0:
-            self._updates_status.setText("All packages are up to date \u2014 no updates available.")
+            self._updates_status.setText("All packages are up to date · no updates available.")
         elif not updates:
             self._updates_status.setText(
                 "No updates from the selected source "
@@ -418,7 +423,7 @@ class PackagesPage(QWidget):
 
         summary = f"{len(packages)} package(s) from {len(self._backends)} backend(s)"
         if problems:
-            summary += " \u2014 " + "; ".join(problems)
+            summary += " · " + "; ".join(problems)
         self._summary.setText(summary)
 
     def _on_installed_failed(self, message: str) -> None:

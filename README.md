@@ -174,6 +174,11 @@ when that work finishes, even if history is unavailable.
   At 100 updates it recommends review; at 200 it calls out the large-batch
   threshold. These thresholds are configurable through the pure analysis API,
   and large volume alone is explicitly not evidence of danger.
+  A failed or partially successful source also prompts review because the
+  detected count may be incomplete.
+- The dashboard suggests reviewing a non-ignored pacman `mesa` update if
+  graphics feel slow. Performance benefits are unknown. Failed or partial
+  checks show retry guidance instead.
 - Security advisory coverage is currently unavailable: no trusted advisory
   provider is integrated. This is shown as unknown, never as “no advisories.”
   High-priority and urgent recommendations require verified, traceable advisory
@@ -374,8 +379,13 @@ package-manager conflict checks atomically on the privileged side.
   is transactional and records are immutable after completion. Startup loads
   recent history asynchronously; completed checks are persisted in the update
   worker. The History page shows the latest 50 saved checks with per-source
-  outcomes, warnings and analysis. The dashboard shows the latest five.
+  outcomes, warnings and analysis. The dashboard shows the latest eight checks,
+  plotting only successful totals. Select a date with a click or Tab and Space
+  to see the saved source counts and warnings. Package names and versions are
+  available for the current result in Packages and are not saved in History.
   Saved checks without a completed result appear as incomplete.
+  History compares the selected count with the preceding saved check only
+  when both checks succeeded.
   Database errors are surfaced without discarding update results.
 - Refuses to start the GUI as root.
 

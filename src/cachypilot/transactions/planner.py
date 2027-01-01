@@ -117,7 +117,7 @@ class TransactionPlan:
     @property
     def summary(self) -> str:
         parts = [f"{kind.value} ({self.source_counts()[kind]})" for kind in self.sources]
-        suffix = " — full-system pacman upgrade" if self.full_system_upgrade else ""
+        suffix = " · full-system pacman upgrade" if self.full_system_upgrade else ""
         return f"{self.total} package(s): {', '.join(parts)}{suffix}"
 
 

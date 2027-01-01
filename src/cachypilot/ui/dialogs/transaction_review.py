@@ -45,6 +45,7 @@ def _make_review_table(parent: QWidget) -> QTableWidget:
     table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     table.verticalHeader().setVisible(False)
+    table.verticalHeader().setDefaultSectionSize(27)
     header = table.horizontalHeader()
     header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
     header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -221,9 +222,9 @@ class TransactionReviewDialog(QDialog):
         for row, update in enumerate(updates):
             self._table.setItem(row, 0, QTableWidgetItem(update.source.value))
             self._table.setItem(row, 1, QTableWidgetItem(update.name))
-            self._table.setItem(row, 2, QTableWidgetItem(update.installed_version or "\u2014"))
-            self._table.setItem(row, 3, QTableWidgetItem(update.available_version or "\u2014"))
-            remote = update.repository or "\u2014"
+            self._table.setItem(row, 2, QTableWidgetItem(update.installed_version or "N/A"))
+            self._table.setItem(row, 3, QTableWidgetItem(update.available_version or "N/A"))
+            remote = update.repository or "N/A"
             if update.installation:
                 remote = f"{remote} ({update.installation})"
             self._table.setItem(row, 4, QTableWidgetItem(remote))
@@ -241,7 +242,7 @@ class TransactionReviewDialog(QDialog):
             if kind is BackendKind.PACMAN:
                 if self._validation.full_pacman_upgrade:
                     lines.append(
-                        f"pacman: {len(updates)} update(s) \u2014 full-system upgrade required; "
+                        f"pacman: {len(updates)} update(s) · full-system upgrade required; "
                         "all available repository updates are included."
                     )
                 else:
@@ -261,7 +262,7 @@ class TransactionReviewDialog(QDialog):
                     scope_text = f"; {', '.join(scope_parts)}" if scope_parts else ""
                     details += f" (Flatpak app/runtime updates{scope_text})"
                 if status is not None and status.ok:
-                    details += f" \u2014 checked OK ({status.update_count} available)"
+                    details += f" · checked OK ({status.update_count} available)"
                 lines.append(f"{kind.value}: {details}")
         if any(update.ignored for update in self._validation.selected):
             ignored_names = ", ".join(
@@ -306,7 +307,7 @@ class TransactionReviewDialog(QDialog):
         self._confirm_checkbox.setEnabled(False)
         created_local = plan.created_at.astimezone()
         self._plan_label.setText(
-            "Transaction plan created \u2014 not executed.\n"
+            "Transaction plan created · not executed.\n"
             f"{plan.summary}\n"
             f"Created at {created_local.strftime('%Y-%m-%d %H:%M:%S %Z')}; "
             "no commands were run and no packages were changed."

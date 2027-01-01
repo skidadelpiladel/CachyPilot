@@ -199,5 +199,5 @@ class FlatpakBackend(PackageBackend):
             raise UpdateCheckError("; ".join(errors))
         # Partial installation failures are not fatal, but they must stay
         # visible as warnings instead of being silently suppressed.
-        self._set_last_warnings(errors)
+        self._set_last_warnings(errors, partial=bool(errors))
         return merge_flatpak_updates(updates)
