@@ -639,3 +639,20 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Native Dashboard visual hierarchy
+
+- Move the update summary, check action and source results to the top of the Dashboard. Apply the demo’s charcoal and green palette with distinct warning rows and visible keyboard focus.
+
+- Group the update total and primary action, give each source its own count card, and place analysis beside recent history. Verified synthetic Qt renders at 1120×720 and 800×540, including the pending partial-result changes in a disposable copy.
+
+- Apply the selected Midnight Blue palette to native widgets and navigation icons. Verified the desktop dashboard matches preview C byte for byte and inspected Dashboard, Packages, History and Review at 1120×720 and 800×540 with synthetic data.
+
+- Refine Midnight Blue typography, sidebar spacing, table density and saved-check list sizing. Replace visible em dashes with separators or N/A while preserving external values. Verified synthetic offscreen screens at both sizes using Adwaita Sans and Adwaita Mono.
+
+- Split History into a saved-check list and compact details. Compare adjacent successful results only. Checked empty, single and mixed histories, keyboard selection and warning scrolling at two sizes in synthetic offscreen Qt.
+
+## Interactive Midnight Blue dashboard
+
+- Show detected update counts and a source share ring for complete checks. Inspect the latest eight saved checks from the keyboard or mouse. Only successful results have bars. Review Packages opens the current result, keeping historical metadata separate.
+- Verified the empty, single and mixed cases at 1120×720 and 800×540 with synthetic data. Checked navigation, warning details, package rows and mocked check/refresh paths. Verified the pending partial-check and Mesa guidance in an isolated combined copy.

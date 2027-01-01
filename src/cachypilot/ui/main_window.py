@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -20,15 +21,16 @@ from PySide6.QtWidgets import (
 
 from .. import __version__
 from ..backends import PackageBackend, discover_backends
-from ..config import APP_NAME, APP_TAGLINE
+from ..config import APP_NAME
 from ..database.store import CheckHistoryEntry
 from ..updates.manager import SourceStatus, UpdateCheckResult, UpdateManager
 from .pages.dashboard import DashboardPage
 from .pages.history import HistoryPage
 from .pages.packages import PackagesPage
+from .widgets.icons import line_icon
 from .workers import CheckHistoryWorker, DatabaseMetaWorker, UpdateCheckWorker
 
-SIDEBAR_WIDTH = 210
+SIDEBAR_WIDTH = 64
 
 
 class MainWindow(QMainWindow):
@@ -84,13 +86,13 @@ class MainWindow(QMainWindow):
         self._navigation.currentRowChanged.connect(self._stack.setCurrentIndex)
         self._navigation.setCurrentRow(0)
         self._dashboard.check_requested.connect(self.request_update_check)
+        self._dashboard.review_requested.connect(self._review_packages)
+        self._dashboard.history_requested.connect(self._inspect_check)
         self._packages.check_requested.connect(self.request_update_check)
         self._packages.source_filter_changed.connect(self._save_source_filter)
         self._packages.refresh_finished.connect(self._maybe_finish_close)
         self._dashboard.refresh_finished.connect(self._maybe_finish_close)
-        self.statusBar().showMessage(
-            "Read-only mode \u2014 package changes are not implemented yet."
-        )
+        self.statusBar().showMessage("Read-only mode · package changes are not implemented yet.")
         if database is not None:
             self._history_worker = CheckHistoryWorker(database, self)
             self._history_worker.result_ready.connect(self._on_history_loaded)
@@ -99,6 +101,15 @@ class MainWindow(QMainWindow):
             self._history_worker.start()
         else:
             self._history.set_history_error("Update history is unavailable.")
+            self._dashboard.set_history_error("Update history is unavailable.")
+
+    def _review_packages(self) -> None:
+        self._navigation.setCurrentRow(1)
+        self._packages.show_updates()
+
+    def _inspect_check(self, run_id: str) -> None:
+        self._navigation.setCurrentRow(2)
+        self._history.select_check(run_id)
 
     def _build_sidebar(self) -> QWidget:
         sidebar = QWidget(self)
@@ -106,30 +117,29 @@ class MainWindow(QMainWindow):
         sidebar.setFixedWidth(SIDEBAR_WIDTH)
 
         layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(16, 20, 16, 16)
-        layout.setSpacing(10)
-
-        name = QLabel(APP_NAME, sidebar)
-        name.setObjectName("AppName")
-        tagline = QLabel(APP_TAGLINE, sidebar)
-        tagline.setObjectName("AppTagline")
-        tagline.setWordWrap(True)
-
+        layout.setContentsMargins(8, 18, 8, 14)
+        layout.setSpacing(20)
+        name = QLabel(sidebar)
+        name.setPixmap(line_icon("logo", size=30))
+        name.setAccessibleName(APP_NAME)
+        name.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._navigation = QListWidget(sidebar)
         self._navigation.setObjectName("Navigation")
         self._navigation.setFrameShape(QListWidget.Shape.NoFrame)
-        self._navigation.setIconSize(QSize(18, 18))
+        self._navigation.setIconSize(QSize(20, 20))
+        self._navigation.setAccessibleName("Main navigation")
         for label in ("Dashboard", "Packages", "History"):
-            item = QListWidgetItem(label)
-            item.setSizeHint(QSize(0, 36))
+            item = QListWidgetItem(QIcon(line_icon(label, size=20)), "")
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, label)
+            item.setToolTip(label)
+            item.setSizeHint(QSize(0, 44))
             self._navigation.addItem(item)
 
         version = QLabel(f"v{__version__}", sidebar)
         version.setObjectName("Hint")
 
         layout.addWidget(name)
-        layout.addWidget(tagline)
-        layout.addSpacing(8)
+        version.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._navigation, 1)
         layout.addWidget(version)
         return sidebar
@@ -182,7 +192,7 @@ class MainWindow(QMainWindow):
         ):
             self._on_history_failure("Update history is unavailable.")
             return
-        self._dashboard.set_history(entries[:5])
+        self._dashboard.set_history(entries)
         self._history.set_history(entries)
 
     def _on_history_load_failed(self, message: str) -> None:

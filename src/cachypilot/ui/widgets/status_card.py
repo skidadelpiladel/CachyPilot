@@ -5,7 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QLabel, QVBoxLayout
 
-PLACEHOLDER = "\u2014"
+PLACEHOLDER = "N/A"
 
 
 class StatusCard(QFrame):
@@ -16,7 +16,7 @@ class StatusCard(QFrame):
         self.setObjectName("StatusCard")
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 12, 14, 12)
+        layout.setContentsMargins(8, 6, 8, 6)
         layout.setSpacing(4)
 
         self._title = QLabel(title.upper(), self)
@@ -24,6 +24,7 @@ class StatusCard(QFrame):
 
         self._value = QLabel(value, self)
         self._value.setObjectName("CardValue")
+        self._value.setTextFormat(Qt.TextFormat.PlainText)
         self._value.setWordWrap(True)
         self._value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
 
