@@ -379,7 +379,7 @@ class TestDashboardUpdates:
         dashboard.set_check_result(result)
 
         assert dashboard._count_labels[BackendKind.AUR].text() == (
-            "aur: unavailable \u2014 no AUR helper installed"
+            "aur: unavailable · no AUR helper installed"
         )
         assert (
             "unavailable: no AUR helper installed"

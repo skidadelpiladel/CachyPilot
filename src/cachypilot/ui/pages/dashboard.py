@@ -206,28 +206,28 @@ class DashboardPage(QWidget):
                 label.setText(f"{backend.kind.value}: checking status\u2026")
                 continue
             if status.available:
-                version = f" \u2014 {status.version}" if status.version else ""
+                version = f" · {status.version}" if status.version else ""
                 detail = f" ({status.detail})" if status.detail else ""
                 text = f"{backend.kind.value}: available{version}{detail}"
                 check_status = result.status_for(backend.kind) if result else None
                 if check_status is not None:
                     if check_status.status is SourceStatus.SUCCESS:
-                        text += f" \u2014 {check_status.update_count} update(s)"
+                        text += f" · {check_status.update_count} update(s)"
                     elif check_status.status is SourceStatus.FAILED:
-                        text += f" \u2014 check failed: {check_status.error}"
+                        text += f" · check failed: {check_status.error}"
                     elif check_status.status is SourceStatus.UNAVAILABLE:
-                        text += f" \u2014 unavailable: {check_status.reason}"
+                        text += f" · unavailable: {check_status.reason}"
                     else:
-                        text += " \u2014 skipped"
+                        text += " · skipped"
             else:
                 detail = f" ({status.detail})" if status.detail else ""
                 text = f"{backend.kind.value}: not available{detail}"
                 check_status = result.status_for(backend.kind) if result else None
                 if check_status is not None:
                     if check_status.status is SourceStatus.UNAVAILABLE:
-                        text += f" \u2014 {check_status.reason}"
+                        text += f" · {check_status.reason}"
                     elif check_status.status is SourceStatus.FAILED:
-                        text += f" \u2014 {check_status.error}"
+                        text += f" · {check_status.error}"
             label.setText(text)
 
     def _render_update_counts(self) -> None:
@@ -236,7 +236,7 @@ class DashboardPage(QWidget):
             status = result.status_for(kind) if result else None
             metric = self._metrics[kind]
             success = status is not None and status.status is SourceStatus.SUCCESS
-            metric.setText(str(status.update_count) if success else "—")
+            metric.setText(str(status.update_count) if success else "N/A")
             attention = status is not None and status.status in (
                 SourceStatus.FAILED,
                 SourceStatus.UNAVAILABLE,
@@ -250,11 +250,11 @@ class DashboardPage(QWidget):
             elif status.status is SourceStatus.SUCCESS:
                 label.setText(f"{kind.value}: {result.count_for(kind)} update(s)")
             elif status.status is SourceStatus.UNAVAILABLE:
-                label.setText(f"{kind.value}: unavailable \u2014 {status.reason}")
+                label.setText(f"{kind.value}: unavailable · {status.reason}")
             elif status.status is SourceStatus.SKIPPED:
                 label.setText(f"{kind.value}: skipped")
             else:
-                label.setText(f"{kind.value}: check failed \u2014 {status.error}")
+                label.setText(f"{kind.value}: check failed · {status.error}")
 
     def set_checking(self, checking: bool) -> None:
         self._check_button.setEnabled(not checking)
@@ -292,7 +292,7 @@ class DashboardPage(QWidget):
             return
         self._history_label.setText(
             "\n".join(
-                f"{entry.started_at} — {history_outcome(entry)}"
+                f"{entry.started_at} · {history_outcome(entry)}"
                 + (f": {entry.total_updates} update(s)" if entry.finished_at is not None else "")
                 for entry in entries
             )

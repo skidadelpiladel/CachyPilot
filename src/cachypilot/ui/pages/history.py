@@ -68,6 +68,10 @@ class HistoryPage(QWidget):
             f"Saved checks shown: {len(entries)}" if entries else "No saved checks yet."
         )
         if entries:
+            rows = min(len(entries), 5)
+            self._list.setMaximumHeight(
+                rows * self._list.sizeHintForRow(0) + 2 * self._list.frameWidth()
+            )
             self._list.setCurrentRow(selected_row)
 
     def set_history_error(self, message: str) -> None:

@@ -3,6 +3,7 @@
 QWidget {
     background-color: #1a1b26;
     color: #dce4ff;
+    font-family: "Google Sans Flex", "Inter", "Adwaita Sans", "Roboto", sans-serif;
     font-size: 14px;
 }
 
@@ -22,7 +23,7 @@ QStackedWidget {
 
 #AppName {
     font-size: 20px;
-    font-weight: 700;
+    font-weight: 600;
     color: #ffffff;
 }
 
@@ -33,8 +34,8 @@ QStackedWidget {
 }
 
 #PageTitle {
-    font-size: 22px;
-    font-weight: 700;
+    font-size: 23px;
+    font-weight: 600;
     padding-bottom: 4px;
 }
 
@@ -58,7 +59,6 @@ QStackedWidget {
 
 #SourceRow {
     color: #dce4ff;
-    font-family: "JetBrains Mono", "Fira Code", monospace;
     font-size: 12px;
 }
 
@@ -69,7 +69,7 @@ QStackedWidget {
 
 #Navigation::item {
     border-radius: 6px;
-    padding: 8px 10px;
+    padding: 6px 8px;
     color: #c0caf5;
 }
 
@@ -105,7 +105,7 @@ QPushButton#PrimaryAction:enabled {
     background-color: #7aa2f7;
     border-color: #7aa2f7;
     color: #101526;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 QPushButton#PrimaryAction:enabled:hover {
@@ -142,6 +142,7 @@ QGroupBox::title {
 }
 
 QTableWidget {
+    font-size: 13px;
     background-color: #24283b;
     alternate-background-color: #161721;
     border: 1px solid #394465;
@@ -175,7 +176,8 @@ QHeaderView::section {
     color: #becaf2;
     border: none;
     border-bottom: 1px solid #394465;
-    padding: 8px;
+    padding: 6px;
+    font-size: 13px;
     font-weight: 600;
 }
 
@@ -257,7 +259,7 @@ QComboBox QAbstractItemView {
 
 #UpdateSummary {
     font-size: 32px;
-    font-weight: 700;
+    font-weight: 600;
     color: #aac7ff;
 }
 
@@ -270,7 +272,8 @@ QComboBox QAbstractItemView {
 #SourceMetric {
     color: #dce4ff;
     font-size: 28px;
-    font-weight: 700;
+    font-family: "Adwaita Mono", "DejaVu Sans Mono", monospace;
+    font-weight: 600;
 }
 
 #UpdateCountRow {

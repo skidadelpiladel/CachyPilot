@@ -81,7 +81,7 @@ class ExecutionPreviewDialog(QDialog):
         layout.setSpacing(10)
 
         self._banner = QLabel(
-            "SIMULATION ONLY \u2014 no commands are executed, no package managers are invoked, "
+            "SIMULATION ONLY · no commands are executed, no package managers are invoked, "
             "no privileges are used and no system changes are made.",
             self,
         )
@@ -247,15 +247,13 @@ class ExecutionPreviewDialog(QDialog):
         if result.succeeded:
             self._progress_bar.setValue(100)
             self._status_label.setText(
-                "Simulation succeeded \u2014 simulated only; no packages were changed."
+                "Simulation succeeded · simulated only; no packages were changed."
             )
         elif result.cancelled:
-            self._status_label.setText("Simulation cancelled \u2014 no packages were changed.")
+            self._status_label.setText("Simulation cancelled · no packages were changed.")
         else:
             message = result.error.message if result.error else "unknown failure"
-            self._status_label.setText(
-                f"Simulation failed: {message} \u2014 no packages were changed."
-            )
+            self._status_label.setText(f"Simulation failed: {message} · no packages were changed.")
 
     def _on_failed(self, message: str) -> None:
         lowered = message.lower()

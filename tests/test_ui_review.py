@@ -112,7 +112,7 @@ class TestPackagesSelection:
         assert page._updates_table.item(0, 1).text() == "bash"
         assert page._updates_table.item(0, 2).text() == "5.3.1-1"
         assert page._updates_table.item(0, 3).text() == "5.3.2-1"
-        assert page._updates_table.item(0, 4).text() == "\u2014"
+        assert page._updates_table.item(0, 4).text() == "N/A"
         item = page._updates_table.item(0, 1)
         assert item is not None
         assert item.flags() & Qt.ItemFlag.ItemIsUserCheckable
@@ -253,7 +253,7 @@ class TestTransactionReviewDialog:
             "bash",
             "5.3.1-1",
             "5.3.2-1",
-            "\u2014",
+            "N/A",
         ]
         assert dialog._table.item(2, 0).text() == "aur"
         assert dialog._table.item(2, 4).text() == "AUR"

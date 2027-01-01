@@ -30,7 +30,7 @@ from .pages.history import HistoryPage
 from .pages.packages import PackagesPage
 from .workers import CheckHistoryWorker, DatabaseMetaWorker, UpdateCheckWorker
 
-SIDEBAR_WIDTH = 174
+SIDEBAR_WIDTH = 160
 
 
 class MainWindow(QMainWindow):
@@ -90,9 +90,7 @@ class MainWindow(QMainWindow):
         self._packages.source_filter_changed.connect(self._save_source_filter)
         self._packages.refresh_finished.connect(self._maybe_finish_close)
         self._dashboard.refresh_finished.connect(self._maybe_finish_close)
-        self.statusBar().showMessage(
-            "Read-only mode \u2014 package changes are not implemented yet."
-        )
+        self.statusBar().showMessage("Read-only mode · package changes are not implemented yet.")
         if database is not None:
             self._history_worker = CheckHistoryWorker(database, self)
             self._history_worker.result_ready.connect(self._on_history_loaded)
@@ -108,7 +106,7 @@ class MainWindow(QMainWindow):
         sidebar.setFixedWidth(SIDEBAR_WIDTH)
 
         layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(16, 20, 16, 16)
+        layout.setContentsMargins(12, 18, 12, 14)
         layout.setSpacing(10)
 
         name = QLabel(APP_NAME, sidebar)
@@ -120,7 +118,7 @@ class MainWindow(QMainWindow):
         self._navigation = QListWidget(sidebar)
         self._navigation.setObjectName("Navigation")
         self._navigation.setFrameShape(QListWidget.Shape.NoFrame)
-        self._navigation.setIconSize(QSize(18, 18))
+        self._navigation.setIconSize(QSize(16, 16))
         for label, icon in (
             ("Dashboard", QStyle.StandardPixmap.SP_ComputerIcon),
             ("Packages", QStyle.StandardPixmap.SP_DirIcon),
@@ -131,7 +129,7 @@ class MainWindow(QMainWindow):
                 painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
                 painter.fillRect(pixmap.rect(), QColor("#c0caf5"))
             item = QListWidgetItem(QIcon(pixmap), label)
-            item.setSizeHint(QSize(0, 36))
+            item.setSizeHint(QSize(0, 34))
             self._navigation.addItem(item)
 
         version = QLabel(f"v{__version__}", sidebar)
