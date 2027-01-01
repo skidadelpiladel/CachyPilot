@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## XDG directory validation
+
+- Ignore relative XDG directory overrides so configuration, cache and history do not depend on the launch directory. Absolute overrides remain supported.
