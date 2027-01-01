@@ -948,3 +948,24 @@ class TestMainWindowUpdateChecks:
         window._update_worker = None
         new_worker.deleteLater()
         window.close()
+
+
+def test_select_all_respects_source_filter(qapp: QApplication) -> None:
+    page = PackagesPage(fake_backends())
+    updates = sample_updates()
+    page.set_check_result(make_result(updates))
+    page.set_source_filter("aur")
+    page._select_all_button.click()
+
+    assert page._selected_keys == {
+        update.key for update in updates if update.source is BackendKind.AUR
+    }
+
+    page.set_source_filter("flatpak")
+    page._select_all_button.click()
+    assert page._selected_keys == {
+        update.key for update in updates if update.source is not BackendKind.PACMAN
+    }
+
+    page.set_check_result(make_result([updates[0]]))
+    assert not page._select_all_button.isEnabled()

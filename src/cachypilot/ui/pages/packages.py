@@ -119,7 +119,7 @@ class PackagesPage(QWidget):
         layout.addLayout(controls)
 
         selection_controls = QHBoxLayout()
-        self._select_all_button = QPushButton("Select all", tab)
+        self._select_all_button = QPushButton("Select all shown", tab)
         self._select_all_button.clicked.connect(self._select_all_updates)
         selection_controls.addWidget(self._select_all_button)
         self._clear_selection_button = QPushButton("Clear selection", tab)
@@ -324,7 +324,7 @@ class PackagesPage(QWidget):
     def _select_all_updates(self) -> None:
         if self._result is None or self._checking:
             return
-        self._selected_keys = {update.key for update in self._result.updates}
+        self._selected_keys.update(update.key for update in self._visible_updates)
         self._sync_checkboxes()
         self._update_selection_controls()
 
@@ -338,9 +338,7 @@ class PackagesPage(QWidget):
         self._selected_label.setText(f"{count} selected")
         has_result = self._result is not None
         self._review_button.setEnabled(has_result and count > 0 and not self._checking)
-        self._select_all_button.setEnabled(
-            has_result and bool(self._result and self._result.updates) and not self._checking
-        )
+        self._select_all_button.setEnabled(bool(self._visible_updates) and not self._checking)
         self._clear_selection_button.setEnabled(count > 0 and not self._checking)
 
     def _create_review_dialog(self) -> TransactionReviewDialog:
