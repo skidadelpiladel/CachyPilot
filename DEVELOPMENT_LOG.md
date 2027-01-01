@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Recommendations after source failures
+
+- Recommend review when a package source fails, even for a small known batch. The explanation names failed sources and retains the observed count.

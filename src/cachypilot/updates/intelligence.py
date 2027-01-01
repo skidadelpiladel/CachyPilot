@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .manager import UpdateCheckResult
+from .manager import SourceStatus, UpdateCheckResult
 
 
 class Recommendation(StrEnum):
@@ -74,6 +74,14 @@ def analyse_updates(
         explanation = (
             f"{total} updates are available; this is below the "
             f"{review_threshold}-update review threshold."
+        )
+    failed_sources = [
+        status.kind.value for status in result.statuses if status.status is SourceStatus.FAILED
+    ]
+    if failed_sources:
+        recommendation = Recommendation.REVIEW_RECOMMENDED
+        explanation += (
+            f" Source checks failed ({', '.join(failed_sources)}), so updates may be missing."
         )
     if advisory_coverage is AdvisoryCoverage.UNAVAILABLE:
         explanation += " Security advisory data is unavailable, so security status is unknown."

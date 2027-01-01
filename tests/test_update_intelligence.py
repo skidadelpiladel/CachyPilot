@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -55,6 +56,17 @@ def test_failed_sources_do_not_remove_known_updates_or_claim_safety() -> None:
     assert analysis.recommendation is Recommendation.REVIEW_RECOMMENDED
     assert analysis.advisory_coverage is AdvisoryCoverage.UNAVAILABLE
     assert "unknown" in analysis.explanation
+
+
+def test_small_batch_from_partial_check_needs_review() -> None:
+    check = result(1)
+    failed = BackendCheckStatus(BackendKind.AUR, SourceStatus.FAILED, 0, error="timeout")
+    analysis = analyse_updates(replace(check, statuses=(*check.statuses, failed)))
+
+    assert analysis.recommendation is Recommendation.REVIEW_RECOMMENDED
+    assert analysis.total_updates == 1
+    assert "aur" in analysis.explanation
+    assert "may be missing" in analysis.explanation
 
 
 def test_advisory_absence_is_distinct_from_unavailable() -> None:
