@@ -127,6 +127,14 @@ class TestPacmanUpdateDetection:
         with pytest.raises(UpdateCheckError, match="timed out"):
             self.backend(runner).list_updates()
 
+    def test_conflicting_versions_for_same_package_are_rejected(
+        self, fake_runner: FakeRunner
+    ) -> None:
+        fake_runner.add([CHECKUPDATES], stdout="bash 1 -> 2\nbash 1 -> 3\n")
+
+        with pytest.raises(UpdateParseError, match=r"conflicting.*bash"):
+            self.backend(fake_runner).list_updates()
+
     def test_malformed_stdout_is_reported(self, fake_runner: FakeRunner) -> None:
         fake_runner.add([CHECKUPDATES], stdout="not a real line\n")
         with pytest.raises(UpdateParseError):

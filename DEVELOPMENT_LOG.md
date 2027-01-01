@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Conflicting repository update rows
+
+- Reject checkupdates output that lists different versions for one package instead of letting aggregation pick a row. Identical rows still count once.
