@@ -647,3 +647,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Flatpak partial checks carry an explicit flag so the recommendation can prompt review without classifying ordinary warnings as failures.
 
 - Save the overall History outcome as partial when a successful source reports an incomplete check, keeping its observed count and warning.
+
+## Contextual graphics guidance
+
+- Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.

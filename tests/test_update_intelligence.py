@@ -103,3 +103,42 @@ def test_invalid_result_and_coverage_are_rejected() -> None:
         analyse_updates(object())  # type: ignore[arg-type]
     with pytest.raises(TypeError):
         analyse_updates(result(0), advisory_coverage="unknown")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("package_id", "source", "ignored", "expected"),
+    [
+        ("mesa", BackendKind.PACMAN, False, True),
+        ("mesa-utils", BackendKind.PACMAN, False, False),
+        ("mesa", BackendKind.AUR, False, False),
+        ("mesa", BackendKind.PACMAN, True, False),
+    ],
+)
+def test_graphics_tip_requires_exact_active_pacman_update(
+    package_id: str, source: BackendKind, ignored: bool, expected: bool
+) -> None:
+    check = result(1)
+    update = Update(package_id, "mesa", "1", "2", source, ignored=ignored)
+    status = BackendCheckStatus(source, SourceStatus.SUCCESS, 1)
+    analysis = analyse_updates(replace(check, updates=(update,), statuses=(status,)))
+
+    assert ("mesa" in analysis.explanation) is expected
+    if expected:
+        assert "Performance benefits are unknown" in analysis.explanation
+    assert analysis.recommendation is Recommendation.NORMAL
+    assert "security status is unknown" in analysis.explanation
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_retry_takes_precedence_over_graphics_tip(partial: bool) -> None:
+    check = result(1)
+    update = Update("mesa", "mesa", "1", "2", BackendKind.PACMAN)
+    other = (
+        BackendCheckStatus(BackendKind.FLATPAK, SourceStatus.SUCCESS, 0, partial=True)
+        if partial
+        else BackendCheckStatus(BackendKind.AUR, SourceStatus.FAILED, 0, error="timeout")
+    )
+    analysis = analyse_updates(replace(check, updates=(update,), statuses=(*check.statuses, other)))
+    assert "Retry" in analysis.explanation
+    assert "mesa" not in analysis.explanation
+    assert analysis.recommendation is Recommendation.REVIEW_RECOMMENDED
