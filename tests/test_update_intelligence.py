@@ -69,6 +69,14 @@ def test_small_batch_from_partial_check_needs_review() -> None:
     assert "may be missing" in analysis.explanation
 
 
+def test_benign_warning_does_not_change_volume_recommendation() -> None:
+    check = result(1)
+    status = replace(check.statuses[0], warnings=("Optional metadata omitted",))
+    analysis = analyse_updates(replace(check, statuses=(status,)))
+
+    assert analysis.recommendation is Recommendation.NORMAL
+
+
 def test_advisory_absence_is_distinct_from_unavailable() -> None:
     absent = analyse_updates(result(0), advisory_coverage=AdvisoryCoverage.CHECKED_NO_ADVISORIES)
     unavailable = analyse_updates(result(0))

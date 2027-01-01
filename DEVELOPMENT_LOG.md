@@ -643,3 +643,5 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Recommendations after source failures
 
 - Recommend review when a package source fails, even for a small known batch. The explanation names failed sources and retains the observed count.
+
+- Flatpak partial checks carry an explicit flag so the recommendation can prompt review without classifying ordinary warnings as failures.

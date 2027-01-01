@@ -26,6 +26,7 @@ from cachypilot.core.errors import (
 )
 from cachypilot.core.models import BackendKind, Update
 from cachypilot.system.shell import CommandResult
+from cachypilot.updates import Recommendation, UpdateManager, analyse_updates
 from fakes import FakeRunner, make_which
 
 CHECKUPDATES = "/usr/bin/checkupdates"
@@ -654,8 +655,12 @@ class TestFlatpakUpdateDetection:
             updates="app/org.videolan.VLC/x86_64/stable\torg.videolan.VLC\tVLC\t3.0.21\tflathub\n",
         )
         backend = self.backend(fake_runner)
-        updates = backend.list_updates()
-        assert [u.package_id for u in updates] == ["org.videolan.VLC"]
+        result = UpdateManager([backend]).check_updates()
+        assert [u.package_id for u in result.updates] == ["org.videolan.VLC"]
+        analysis = analyse_updates(result)
+        assert analysis.recommendation is Recommendation.REVIEW_RECOMMENDED
+        assert "flatpak" in analysis.explanation
+        assert "may be missing" in analysis.explanation
         # A partial installation failure must remain visible as a warning.
         assert any("flatpak list --system failed" in warning for warning in backend.last_warnings)
 

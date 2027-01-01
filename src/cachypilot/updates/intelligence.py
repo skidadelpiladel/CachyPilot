@@ -75,13 +75,16 @@ def analyse_updates(
             f"{total} updates are available; this is below the "
             f"{review_threshold}-update review threshold."
         )
-    failed_sources = [
-        status.kind.value for status in result.statuses if status.status is SourceStatus.FAILED
+    incomplete_sources = [
+        status.kind.value
+        for status in result.statuses
+        if status.status is SourceStatus.FAILED or status.partial
     ]
-    if failed_sources:
+    if incomplete_sources:
         recommendation = Recommendation.REVIEW_RECOMMENDED
         explanation += (
-            f" Source checks failed ({', '.join(failed_sources)}), so updates may be missing."
+            f" Source checks were incomplete ({', '.join(incomplete_sources)}), "
+            "so updates may be missing."
         )
     if advisory_coverage is AdvisoryCoverage.UNAVAILABLE:
         explanation += " Security advisory data is unavailable, so security status is unknown."
