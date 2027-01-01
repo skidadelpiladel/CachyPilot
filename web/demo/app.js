@@ -42,7 +42,8 @@ function navigate() {
   $("#dashboard-page").hidden = !isDashboard;
   const isPackages = page === "packages";
   $("#packages-page").hidden = !isPackages;
-  $("#placeholder").hidden = isDashboard || isPackages;
+  $("#history-page").hidden = page !== "history";
+  $("#placeholder").hidden = page !== "review";
   if (isPackages) renderPackages();
   $("#page-title").textContent = isDashboard ? "Dashboard" : page[0].toUpperCase() + page.slice(1);
   $("#placeholder-title").textContent = isDashboard ? "Dashboard" : page[0].toUpperCase() + page.slice(1);
@@ -62,6 +63,8 @@ $("#check-button").addEventListener("click", () => {
     state.checking = false;
     state.snapshot = { ...sampleSnapshot, checkedAt: "Just now · simulated" };
     render();
+    $("#history-latest").textContent =
+      `Completed at ${new Date().toLocaleTimeString()} · ${getTotal(state.snapshot)} fictional updates`;
   }, 650);
 });
 $("#package-source").addEventListener("change", renderPackages);

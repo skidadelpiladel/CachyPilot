@@ -37,9 +37,12 @@ test("demo sample data is deterministic and includes an unavailable source", () 
   assert.equal(sampleSnapshot.sources[2].status, "unavailable");
 });
 
-test("Packages route filters the fictional subset and explains unavailable sources", async () => {
+test("Demo filters fictional packages and displays the latest simulated check", async () => {
+  const demo = await readFile(new URL("./demo/index.html", page), "utf8");
+  assert.match(demo, /id="history-latest" role="status">No simulated check yet/);
   const elements = new Map();
   const events = new Map();
+  const pendingChecks = [];
   const previousGlobals = {
     document: globalThis.document,
     location: globalThis.location,
@@ -61,6 +64,7 @@ test("Packages route filters the fictional subset and explains unavailable sourc
   };
   globalThis.window = {
     addEventListener(event, callback) { events.set(event, callback); },
+    setTimeout(callback) { pendingChecks.push(callback); },
   };
 
   try {
@@ -85,6 +89,22 @@ test("Packages route filters the fictional subset and explains unavailable sourc
     events.get("hashchange")();
     assert.equal(elements.get("#packages-page").hidden, true);
     assert.equal(elements.get("#placeholder").hidden, false);
+
+    location.hash = "#history";
+    events.get("hashchange")();
+    assert.equal(elements.get("#history-page")?.hidden, false);
+    assert.equal(elements.get("#placeholder").hidden, true);
+
+    location.hash = "#dashboard";
+    events.get("hashchange")();
+    assert.equal(elements.get("#history-page").hidden, true);
+    events.get("#check-buttonclick")();
+
+    location.hash = "#history";
+    events.get("hashchange")();
+    assert.equal(elements.get("#history-latest"), undefined);
+    pendingChecks.shift()();
+    assert.match(elements.get("#history-latest").textContent, /Completed at .+ · 16 fictional updates/);
   } finally {
     Object.assign(globalThis, previousGlobals);
   }

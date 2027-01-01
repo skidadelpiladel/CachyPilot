@@ -643,3 +643,5 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Browser Packages preview
 
 - Add a filterable subset of fictional updates to the static demo. The Flatpak filter explains why it has no sample rows.
+
+- The browser demo History view shows the latest completed simulation for the current page session using fictional data.
