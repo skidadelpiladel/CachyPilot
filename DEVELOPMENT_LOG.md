@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Check history timestamp validation
+
+- Reject results with invalid timestamp order, missing timezone information, or a start timestamp that differs from the stored run. The original run remains incomplete and can accept its valid result.

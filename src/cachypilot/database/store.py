@@ -6,7 +6,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from uuid import uuid4
@@ -217,6 +217,15 @@ class Database:
             raise TypeError("check history requires current result and analysis models")
         from ..core.models import BackendKind
 
+        started_at, finished_at = result.started_at, result.finished_at
+        if any(
+            not isinstance(value, datetime) or value.utcoffset() is None
+            for value in (started_at, finished_at)
+        ):
+            raise ValueError("check result timestamps must be timezone-aware datetimes")
+        if finished_at.astimezone(UTC) < started_at.astimezone(UTC):
+            raise ValueError("check result finish timestamp precedes its start timestamp")
+
         by_source = {}
         for status in result.statuses:
             if status.kind.value in by_source:
@@ -241,19 +250,23 @@ class Database:
         with self.session() as connection:
             cursor = connection.execute(
                 "UPDATE check_runs SET finished_at=?, outcome=?, total_updates=?, "
-                "recommendation=?, advisory_coverage=? WHERE run_id=? AND outcome=?",
+                "recommendation=?, advisory_coverage=? "
+                "WHERE run_id=? AND outcome=? AND started_at=?",
                 (
-                    result.finished_at.isoformat(),
+                    finished_at.isoformat(),
                     outcome.value,
                     result.total,
                     analysis.recommendation.value,
                     analysis.advisory_coverage.value,
                     run_id,
                     CheckOutcome.RUNNING.value,
+                    started_at.isoformat(),
                 ),
             )
             if cursor.rowcount != 1:
-                raise ValueError("unknown or already completed check run")
+                raise ValueError(
+                    "unknown or already completed check run, or mismatched start timestamp"
+                )
             for status in by_source.values():
                 state = status.status
                 connection.execute(
