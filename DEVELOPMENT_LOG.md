@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## AUR partial query failure
+
+- Preserve the helper error for exit code 1 even when the same command emits an update row. The synthetic test covers both empty and populated stdout.
