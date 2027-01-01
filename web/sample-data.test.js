@@ -55,6 +55,7 @@ test("Demo filters fictional packages and displays the latest simulated check", 
         elements.set(selector, {
           style: {},
           value: "",
+          setAttribute() {},
           addEventListener(event, callback) { events.set(selector + event, callback); },
         });
       }
