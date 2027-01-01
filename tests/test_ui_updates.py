@@ -948,3 +948,10 @@ class TestMainWindowUpdateChecks:
         window._update_worker = None
         new_worker.deleteLater()
         window.close()
+
+
+def test_dashboard_zero_updates_with_failed_source(qapp: QApplication) -> None:
+    page = make_dashboard(qapp)
+    page.set_check_result(make_result(failed={BackendKind.AUR: "helper timed out"}))
+
+    assert page._total_updates_label.text() == "No updates found (check incomplete)"
