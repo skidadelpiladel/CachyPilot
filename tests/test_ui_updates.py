@@ -202,6 +202,24 @@ def test_main_window_persists_completed_checks_and_shows_history(
     restored.close()
 
 
+def test_preference_write_failure_preserves_dashboard_history(qapp: QApplication, tmp_path) -> None:
+    database = Database(tmp_path / "history.sqlite")
+    database.initialise()
+    database.begin_check(make_result().started_at)
+    window = MainWindow(backends=[])
+    try:
+        window._show_history(database.list_check_history())
+        summary = window._dashboard._history_label.text()
+        assert "incomplete" in summary
+
+        window._on_preference_failure("Could not save application preference")
+
+        assert window.statusBar().currentMessage() == "Could not save application preference"
+        assert window._dashboard._history_label.text() == summary
+    finally:
+        window.close()
+
+
 def test_history_page_browses_bounded_results_with_keyboard(
     qapp: QApplication, tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
