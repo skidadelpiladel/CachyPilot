@@ -649,3 +649,5 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Apply the selected Midnight Blue palette to native widgets and navigation icons. Verified the desktop dashboard matches preview C byte for byte and inspected Dashboard, Packages, History and Review at 1120×720 and 800×540 with synthetic data.
 
 - Refine Midnight Blue typography, sidebar spacing, table density and saved-check list sizing. Replace visible em dashes with separators or N/A while preserving external values. Verified synthetic offscreen screens at both sizes using Adwaita Sans and Adwaita Mono.
+
+- Split History into a saved-check list and compact details. Compare adjacent successful results only. Checked empty, single and mixed histories, keyboard selection and warning scrolling at two sizes in synthetic offscreen Qt.

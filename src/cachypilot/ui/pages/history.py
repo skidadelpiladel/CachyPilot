@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QListWidget, QPlainTextEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QPlainTextEdit, QVBoxLayout, QWidget
 
 from ...database.store import CheckHistoryEntry, CheckOutcome
 from ...updates.manager import SourceStatus
@@ -40,7 +40,21 @@ class HistoryPage(QWidget):
         self._list.setAlternatingRowColors(True)
         self._list.currentRowChanged.connect(self._show_check)
         self._list.hide()
-        layout.addWidget(self._list, 2)
+        split = QHBoxLayout()
+        split.setSpacing(12)
+        left = QVBoxLayout()
+        left.addWidget(self._list, 1)
+        left.addStretch()
+        split.addLayout(left, 2)
+        right = QVBoxLayout()
+        split.addLayout(right, 3)
+        layout.addLayout(split, 1)
+
+        self._summary = QLabel(self)
+        self._summary.setObjectName("HistorySummary")
+        self._summary.setWordWrap(True)
+        self._summary.hide()
+        right.addWidget(self._summary)
 
         self._details = QPlainTextEdit(self)
         self._details.setObjectName("HistoryDetails")
@@ -48,7 +62,8 @@ class HistoryPage(QWidget):
         self._details.setReadOnly(True)
         self._details.setTabChangesFocus(True)
         self._details.hide()
-        layout.addWidget(self._details, 3)
+        right.addWidget(self._details, 1)
+        right.addStretch()
 
     def set_history(self, entries: tuple[CheckHistoryEntry, ...]) -> None:
         current = self._list.currentRow()
@@ -58,31 +73,52 @@ class HistoryPage(QWidget):
         selected_row = 0
         for row, entry in enumerate(entries):
             started = datetime.fromisoformat(entry.started_at).astimezone()
-            self._list.addItem(f"{started:%Y-%m-%d %H:%M:%S}  ·  {history_outcome(entry).title()}")
+            self._list.addItem(f"{started:%Y-%m-%d %H:%M:%S}\n{history_outcome(entry).title()}")
             if entry.run_id == selected_id:
                 selected_row = row
 
         self._list.setVisible(bool(entries))
         self._details.setVisible(bool(entries))
+        self._summary.show()
         self._status.setText(
             f"Saved checks shown: {len(entries)}" if entries else "No saved checks yet."
         )
         if entries:
-            rows = min(len(entries), 5)
             self._list.setMaximumHeight(
-                rows * self._list.sizeHintForRow(0) + 2 * self._list.frameWidth()
+                len(entries) * self._list.sizeHintForRow(0) + 2 * self._list.frameWidth()
             )
             self._list.setCurrentRow(selected_row)
+        else:
+            self._summary.setText("Check for updates on the Dashboard to start your history.")
 
     def set_history_error(self, message: str) -> None:
         self._status.setText(message)
+        self._summary.setVisible(bool(self._entries))
 
     def _show_check(self, row: int) -> None:
         if row < 0:
+            self._summary.clear()
             self._details.clear()
             return
         entry = self._entries[row]
         started = datetime.fromisoformat(entry.started_at).astimezone()
+        summary = history_outcome(entry).title()
+        if entry.outcome is CheckOutcome.SUCCESS:
+            summary = (
+                f"Complete · {entry.total_updates} updates"
+                if entry.total_updates != 1
+                else "Complete · 1 update"
+            )
+            if row + 1 < len(self._entries):
+                previous = self._entries[row + 1]
+                if previous.outcome is CheckOutcome.SUCCESS:
+                    change = entry.total_updates - previous.total_updates
+                    summary += (
+                        f"\n{change:+d} vs previous check" if change else "\nSame as previous check"
+                    )
+        elif entry.outcome is CheckOutcome.PARTIAL:
+            summary = f"Partial · {entry.total_updates} observed"
+        self._summary.setText(summary)
         lines = [f"Started: {started:%Y-%m-%d %H:%M:%S %Z}", f"Outcome: {history_outcome(entry)}"]
         if entry.outcome is CheckOutcome.RUNNING:
             lines.append("No completed result was saved for this check.")
@@ -91,7 +127,12 @@ class HistoryPage(QWidget):
             lines.extend(
                 (
                     f"Finished: {finished:%Y-%m-%d %H:%M:%S %Z}",
-                    f"Updates found: {entry.total_updates}",
+                    "Updates found: "
+                    + (
+                        str(entry.total_updates)
+                        if entry.outcome in (CheckOutcome.SUCCESS, CheckOutcome.PARTIAL)
+                        else "N/A"
+                    ),
                     f"Recommendation: {entry.recommendation}",
                     f"Advisory coverage: {entry.advisory_coverage}",
                 )
@@ -107,4 +148,5 @@ class HistoryPage(QWidget):
         if entry.warnings:
             lines.extend(("", "Warnings"))
             lines.extend(f"{warning.source}: {warning.message}" for warning in entry.warnings)
+        self._details.setMaximumHeight((len(lines) + 4) * self._details.fontMetrics().lineSpacing())
         self._details.setPlainText("\n".join(lines))

@@ -164,7 +164,7 @@ QTableWidget {
 }
 
 #HistoryChecks::item {
-    padding: 5px 8px;
+    padding: 9px 10px;
 }
 
 #HistoryDetails {
@@ -325,4 +325,14 @@ QTableWidget::indicator {
     font-size: 13px;
     font-weight: 600;
     padding: 10px;
+}
+
+#HistorySummary {
+    background-color: #24283b;
+    border: 1px solid #394465;
+    border-radius: 6px;
+    padding: 12px;
+    color: #aac7ff;
+    font-size: 18px;
+    font-weight: 600;
 }

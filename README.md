@@ -376,6 +376,8 @@ package-manager conflict checks atomically on the privileged side.
   worker. The History page shows the latest 50 saved checks with per-source
   outcomes, warnings and analysis. The dashboard shows the latest five.
   Saved checks without a completed result appear as incomplete.
+  History compares the selected count with the preceding saved check only
+  when both checks succeeded.
   Database errors are surfaced without discarding update results.
 - Refuses to start the GUI as root.
 

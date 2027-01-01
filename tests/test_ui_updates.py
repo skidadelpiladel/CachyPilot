@@ -269,6 +269,29 @@ def test_history_page_browses_bounded_results_with_keyboard(
         window.close()
 
 
+def test_history_compares_only_adjacent_successful_checks(qapp: QApplication) -> None:
+    from cachypilot.database.store import CheckHistoryEntry, CheckOutcome
+    from cachypilot.ui.pages.history import HistoryPage
+
+    now = datetime.now(UTC)
+    stamp = now.isoformat()
+    older = (now - timedelta(hours=1)).isoformat()
+    current = CheckHistoryEntry(
+        "latest", stamp, stamp, CheckOutcome.SUCCESS, 3, "normal", "unavailable", (), ()
+    )
+    previous = replace(
+        current, run_id="older", started_at=older, finished_at=older, total_updates=1
+    )
+    page = HistoryPage()
+    page.set_history((current, previous))
+    assert "+2 vs previous check" in page._summary.text()
+    page.set_history((current, replace(previous, outcome=CheckOutcome.PARTIAL)))
+    assert "previous" not in page._summary.text()
+    page.set_history((replace(current, outcome=CheckOutcome.FAILED, total_updates=0), previous))
+    assert page._summary.text() == "Failed"
+    assert "Updates found: N/A" in page._details.toPlainText()
+
+
 def test_history_write_failure_does_not_discard_update_result(
     qapp: QApplication, tmp_path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
