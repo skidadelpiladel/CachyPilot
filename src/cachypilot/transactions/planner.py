@@ -18,12 +18,11 @@ from ..core.errors import (
     StaleUpdateResultError,
     TransactionSourceUnavailableError,
 )
-from ..core.models import BackendKind, Update
+from ..core.models import FLATPAK_SCOPES, BackendKind, Update
 from ..updates.manager import UpdateCheckResult
 
 DEFAULT_MAX_RESULT_AGE = timedelta(minutes=15)
 CLOCK_SKEW_TOLERANCE = timedelta(seconds=30)
-FLATPAK_SCOPES: frozenset[str] = frozenset({"system", "user"})
 
 SelectionKey = tuple[BackendKind, str, str]
 

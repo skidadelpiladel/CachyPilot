@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -225,6 +226,32 @@ def test_malformed_update_metadata_and_source_mismatch_are_isolated() -> None:
     assert "Update.name must be a string" in (flatpak_status.error or "")
     assert pacman_status is not None and pacman_status.ok
     assert pacman_status.update_count == 1
+
+
+@pytest.mark.parametrize(
+    ("kind", "scope"),
+    [
+        (BackendKind.FLATPAK, ""),
+        (BackendKind.FLATPAK, " "),
+        (BackendKind.FLATPAK, "unknown"),
+        (BackendKind.AUR, "user"),
+    ],
+)
+def test_invalid_update_scope_fails_only_its_source(kind: BackendKind, scope: str) -> None:
+    invalid = replace(update("invalid", kind), installation=scope)
+    pacman = update("bash", BackendKind.PACMAN)
+    result = UpdateManager(
+        [
+            StubBackend(kind, [update("valid", kind), invalid]),
+            StubBackend(BackendKind.PACMAN, [pacman]),
+        ]
+    ).check_updates()
+
+    assert result.updates == (pacman,)
+    status = result.status_for(kind)
+    assert status is not None and status.status is SourceStatus.FAILED
+    assert status.update_count == 0
+    assert "installation scope" in (status.error or "")
 
 
 def test_malformed_backend_warnings_are_isolated() -> None:

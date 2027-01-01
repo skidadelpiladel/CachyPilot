@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Update source scope validation
+
+- Reject malformed installation scopes before publishing source results, preserving updates from unaffected sources. Use the same permitted Flatpak scopes in aggregation and planning.
