@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Filtered package selection
+
+- Select all shown adds only updates from the visible source filter and keeps existing selections. A synthetic Packages test covers filtered selection and the empty state.
