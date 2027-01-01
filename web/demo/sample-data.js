@@ -10,3 +10,9 @@ export const sampleSnapshot = Object.freeze({
 export function getTotal(snapshot) {
   return snapshot.sources.reduce((sum, source) => sum + source.count, 0);
 }
+
+export const samplePackages = [
+  { source: "pacman", label: "Pacman", name: "sample-audio", installed: "1.2", available: "1.3" },
+  { source: "pacman", label: "Pacman", name: "sample-fonts", installed: "2.0", available: "2.1" },
+  { source: "aur", label: "AUR", name: "sample-theme", installed: "0.8", available: "0.9" },
+];

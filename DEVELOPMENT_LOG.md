@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Browser Packages preview
+
+- Add a filterable subset of fictional updates to the static demo. The Flatpak filter explains why it has no sample rows.

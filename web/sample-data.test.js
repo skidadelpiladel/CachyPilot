@@ -36,3 +36,56 @@ test("demo sample data is deterministic and includes an unavailable source", () 
   assert.equal(getTotal(sampleSnapshot), 16);
   assert.equal(sampleSnapshot.sources[2].status, "unavailable");
 });
+
+test("Packages route filters the fictional subset and explains unavailable sources", async () => {
+  const elements = new Map();
+  const events = new Map();
+  const previousGlobals = {
+    document: globalThis.document,
+    location: globalThis.location,
+    window: globalThis.window,
+  };
+  globalThis.location = { hash: "#packages" };
+  globalThis.document = {
+    querySelector(selector) {
+      if (!elements.has(selector)) {
+        elements.set(selector, {
+          style: {},
+          value: "",
+          addEventListener(event, callback) { events.set(selector + event, callback); },
+        });
+      }
+      return elements.get(selector);
+    },
+    querySelectorAll() { return []; },
+  };
+  globalThis.window = {
+    addEventListener(event, callback) { events.set(event, callback); },
+  };
+
+  try {
+    await import("./demo/app.js");
+    assert.equal(elements.get("#packages-page")?.hidden, false);
+    assert.equal(elements.get("#placeholder").hidden, true);
+    assert.match(elements.get("#package-status").textContent, /3 of 16/);
+    assert.match(elements.get("#package-list").innerHTML, /sample-audio/);
+
+    const filter = elements.get("#package-source");
+    filter.value = "aur";
+    events.get("#package-sourcechange")();
+    assert.match(elements.get("#package-status").textContent, /1 of 16/);
+    assert.doesNotMatch(elements.get("#package-list").innerHTML, /sample-audio/);
+
+    filter.value = "flatpak";
+    events.get("#package-sourcechange")();
+    assert.match(elements.get("#package-status").textContent, /Flatpak is unavailable/);
+    assert.equal(elements.get("#package-list").innerHTML, "");
+
+    location.hash = "#review";
+    events.get("hashchange")();
+    assert.equal(elements.get("#packages-page").hidden, true);
+    assert.equal(elements.get("#placeholder").hidden, false);
+  } finally {
+    Object.assign(globalThis, previousGlobals);
+  }
+});
