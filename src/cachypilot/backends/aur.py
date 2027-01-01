@@ -43,7 +43,7 @@ _PARU_UPGRADE_RE = re.compile(
 
 
 def _parse_aur_upgrades(output: str, pattern: re.Pattern[str], helper: str) -> list[Update]:
-    updates: list[Update] = []
+    updates: dict[str, Update] = {}
     for raw_line in strip_ansi(output).splitlines():
         line = raw_line.strip()
         if not line:
@@ -53,18 +53,18 @@ def _parse_aur_upgrades(output: str, pattern: re.Pattern[str], helper: str) -> l
             raise UpdateParseError(f"unexpected {helper} output: {line!r}")
         name = match.group("name")
         suffix = match.group("suffix") or ""
-        updates.append(
-            Update(
-                package_id=name,
-                name=name,
-                installed_version=match.group("installed"),
-                available_version=match.group("available"),
-                source=BackendKind.AUR,
-                repository="AUR",
-                ignored="[ignored]" in suffix,
-            )
+        update = Update(
+            package_id=name,
+            name=name,
+            installed_version=match.group("installed"),
+            available_version=match.group("available"),
+            source=BackendKind.AUR,
+            repository="AUR",
+            ignored="[ignored]" in suffix,
         )
-    return updates
+        if updates.setdefault(name, update) != update:
+            raise UpdateParseError(f"conflicting {helper} rows for {name!r}")
+    return list(updates.values())
 
 
 def parse_yay_upgrades(output: str) -> list[Update]:

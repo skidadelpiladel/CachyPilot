@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Conflicting AUR update rows
+
+- Collapse identical parsed rows and reject conflicting versions or ignored flags from either supported helper.
