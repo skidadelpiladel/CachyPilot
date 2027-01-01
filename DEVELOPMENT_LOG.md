@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Flatpak update identity
+
+- Reject app update rows whose application ID conflicts with the ref, avoiding a mismatched package identity in results.

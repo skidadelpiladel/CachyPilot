@@ -71,6 +71,8 @@ def parse_flatpak_updates(
             raise UpdateParseError(f"unexpected flatpak update output: {raw_line!r}")
 
         is_runtime = raw_ref.startswith("runtime/")
+        if not is_runtime and application and application != normalized_ref.split("/", 1)[0]:
+            raise UpdateParseError(f"unexpected flatpak application ID for ref: {raw_line!r}")
         package_id = normalized_ref if is_runtime else (application or normalized_ref)
         display_name = name or application or package_id
         updates.append(
