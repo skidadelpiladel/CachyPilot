@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Unique update sources
+
+- Reject duplicate backend kinds at manager construction to prevent ambiguous source statuses and unpersistable history results.

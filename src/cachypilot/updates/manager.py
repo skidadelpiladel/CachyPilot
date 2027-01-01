@@ -149,6 +149,8 @@ class UpdateManager:
 
     def __init__(self, backends: Sequence[PackageBackend]) -> None:
         self._backends = list(backends)
+        if len({backend.kind for backend in self._backends}) != len(self._backends):
+            raise ValueError("UpdateManager accepts only one backend per source")
         self._lock = threading.Lock()
         self._last_result: UpdateCheckResult | None = None
 
