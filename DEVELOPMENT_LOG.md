@@ -639,3 +639,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
   links, download links, screenshots, keyboard navigation, and the sample
   check in Firefox at desktop and mobile sizes. Pages deployment remains
   pending.
+
+## Dashboard history during preference errors
+
+- Keep saved check history visible if persisting the Packages source filter fails. The status bar still reports the preference error.
