@@ -175,6 +175,10 @@ def validate_selection(
             )
 
     by_key = {update.key: update for update in result.updates}
+    if len(by_key) != len(result.updates):
+        errors.append(
+            "Update result contains duplicate package entries; run Check for Updates again."
+        )
     requested = set(keys)
     unknown = [key for key in keys if key not in by_key]
     for source, package_id, installation in unknown:
@@ -346,7 +350,7 @@ def create_transaction_plan(
     Requires explicit confirmation and never runs any command or backend
     mutation. Raises a :class:`TransactionError` subclass when validation fails.
     """
-    if not confirmed:
+    if confirmed is not True:
         raise ConfirmationRequiredError(
             "Explicit confirmation is required before creating a transaction plan."
         )

@@ -711,3 +711,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Unique update sources
 
 - Reject duplicate backend kinds at manager construction to prevent ambiguous source statuses and unpersistable history results.
+
+## Explicit transaction confirmation
+
+- Require boolean True when creating a transaction plan or preparing a simulation. Pure tests reproduce previously accepted truthy values.
+
+## Duplicate update rows in transaction plans
+
+- Reject a malformed result containing duplicate package identities before creating a plan. Repeated selection keys still represent one selected update.
