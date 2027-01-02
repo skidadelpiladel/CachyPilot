@@ -14,8 +14,8 @@ RESOURCE_ROOT = PACKAGE_ROOT / "ui" / "resources"
 
 
 def _xdg_path(env_var: str, fallback: Path) -> Path:
-    raw = os.environ.get(env_var)
-    return Path(raw).expanduser() if raw else fallback
+    candidate = Path(os.environ.get(env_var, ""))
+    return candidate if candidate.is_absolute() else fallback
 
 
 def config_dir() -> Path:

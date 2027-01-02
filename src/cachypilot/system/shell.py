@@ -7,6 +7,7 @@ argv sequence and ``shell=True`` is never used.
 from __future__ import annotations
 
 import locale
+import math
 import os
 import selectors
 import signal
@@ -65,6 +66,8 @@ class SubprocessCommandRunner:
 
     def run(self, argv: Sequence[str], *, timeout: float | None = DEFAULT_TIMEOUT) -> CommandResult:
         normalised = validate_argv(argv)
+        if timeout is not None and (not math.isfinite(timeout) or timeout < 0):
+            raise ValueError("timeout must be finite and non-negative")
         try:
             with subprocess.Popen(
                 list(normalised),

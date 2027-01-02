@@ -178,3 +178,15 @@ def test_shell_module_never_uses_shell_true() -> None:
     for keyword in shell_keywords:
         assert isinstance(keyword.value, ast.Constant)
         assert keyword.value.value is False
+
+
+@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), -1.0])
+def test_invalid_timeout_is_rejected_before_spawn(
+    monkeypatch: pytest.MonkeyPatch, timeout: float
+) -> None:
+    def unexpected_popen(*args: object, **kwargs: object) -> None:
+        pytest.fail("invalid timeout reached subprocess.Popen")
+
+    monkeypatch.setattr("cachypilot.system.shell.subprocess.Popen", unexpected_popen)
+    with pytest.raises(ValueError, match="timeout must be finite and non-negative"):
+        SubprocessCommandRunner().run(["test-command"], timeout=timeout)

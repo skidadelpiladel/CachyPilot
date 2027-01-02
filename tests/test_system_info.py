@@ -102,3 +102,36 @@ def test_banner_contains_identity_and_version() -> None:
     assert "Kernel: 6.17.0" in banner
     assert "Hostname: cachybox" in banner
     assert "Architecture: x86_64" in banner
+
+
+@pytest.mark.parametrize(
+    ("etc_error", "expected", "expected_reads"),
+    [
+        (FileNotFoundError, "CachyOS", ["/etc/os-release", "/usr/lib/os-release"]),
+        (PermissionError, "Unknown", ["/etc/os-release"]),
+        (None, "Local distro", ["/etc/os-release"]),
+    ],
+)
+def test_system_os_release_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+    etc_error: type[OSError] | None,
+    expected: str,
+    expected_reads: list[str],
+) -> None:
+    reads: list[str] = []
+
+    def read_text(path: Path, *, encoding: str) -> str:
+        assert encoding == "utf-8"
+        reads.append(str(path))
+        if path == Path("/etc/os-release"):
+            if etc_error is not None:
+                raise etc_error
+            return 'PRETTY_NAME="Local distro"\n'
+        assert path == Path("/usr/lib/os-release")
+        return OS_RELEASE
+
+    monkeypatch.setattr(Path, "read_text", read_text)
+    info = detect_system_info(uname=fake_uname())
+
+    assert info.distro_name == expected
+    assert reads == expected_reads
