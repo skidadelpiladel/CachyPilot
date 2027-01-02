@@ -141,10 +141,11 @@ class AurBackend(PackageBackend):
                 f"{helper} -Qua failed with exit code {result.returncode}: {message}"
             )
 
+        if result.returncode == 1 and result.stderr.strip():
+            raise UpdateCheckError(f"{helper} -Qua failed: {result.stderr.strip()}")
+
         if result.stdout.strip():
             parser = parse_paru_upgrades if helper == "paru" else parse_yay_upgrades
             return parser(result.stdout)
 
-        if result.returncode == 1 and result.stderr.strip():
-            raise UpdateCheckError(f"{helper} -Qua failed: {result.stderr.strip()}")
         return []

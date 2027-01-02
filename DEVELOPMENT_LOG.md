@@ -668,3 +668,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Contextual graphics guidance
 
 - Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.
+
+## AUR partial query failure
+
+- Preserve the helper error for exit code 1 even when the same command emits an update row. The synthetic test covers both empty and populated stdout.
