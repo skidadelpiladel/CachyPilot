@@ -668,3 +668,9 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Contextual graphics guidance
 
 - Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.
+
+## Browser Packages preview
+
+- Add a filterable subset of fictional updates to the static demo. The Flatpak filter explains why it has no sample rows.
+
+- The browser demo History view shows the latest completed simulation for the current page session using fictional data.

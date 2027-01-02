@@ -4,3 +4,9 @@ footer a,.placeholder a{color:var(--lime)}
 button[aria-disabled="true"]{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.meter span{transition:none}}
 @media(max-width:480px){.sidebar nav{flex-wrap:wrap}}
+
+#packages-page > p { margin: 0 0 12px; }
+#package-source { font: inherit; padding: 4px 8px; margin: 0 0 12px; }
+#package-list { margin: 0; padding: 0; list-style: none; }
+#package-list li { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
+#package-list span { color: var(--muted); }

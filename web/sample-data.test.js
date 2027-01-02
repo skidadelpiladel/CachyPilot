@@ -45,3 +45,77 @@ test("demo sample data is deterministic and includes an unavailable source", () 
   assert.equal(getTotal(sampleSnapshot), 16);
   assert.equal(sampleSnapshot.sources[2].status, "unavailable");
 });
+
+test("Demo filters fictional packages and displays the latest simulated check", async () => {
+  const demo = await readFile(new URL("./demo/index.html", page), "utf8");
+  assert.match(demo, /id="history-latest" role="status">No simulated check yet/);
+  const elements = new Map();
+  const events = new Map();
+  const pendingChecks = [];
+  const previousGlobals = {
+    document: globalThis.document,
+    location: globalThis.location,
+    window: globalThis.window,
+  };
+  globalThis.location = { hash: "#packages" };
+  globalThis.document = {
+    querySelector(selector) {
+      if (!elements.has(selector)) {
+        elements.set(selector, {
+          style: {},
+          value: "",
+          setAttribute() {},
+          addEventListener(event, callback) { events.set(selector + event, callback); },
+        });
+      }
+      return elements.get(selector);
+    },
+    querySelectorAll() { return []; },
+  };
+  globalThis.window = {
+    addEventListener(event, callback) { events.set(event, callback); },
+    setTimeout(callback) { pendingChecks.push(callback); },
+  };
+
+  try {
+    await import("./demo/app.js");
+    assert.equal(elements.get("#packages-page")?.hidden, false);
+    assert.equal(elements.get("#placeholder").hidden, true);
+    assert.match(elements.get("#package-status").textContent, /3 of 16/);
+    assert.match(elements.get("#package-list").innerHTML, /sample-audio/);
+
+    const filter = elements.get("#package-source");
+    filter.value = "aur";
+    events.get("#package-sourcechange")();
+    assert.match(elements.get("#package-status").textContent, /1 of 16/);
+    assert.doesNotMatch(elements.get("#package-list").innerHTML, /sample-audio/);
+
+    filter.value = "flatpak";
+    events.get("#package-sourcechange")();
+    assert.match(elements.get("#package-status").textContent, /Flatpak is unavailable/);
+    assert.equal(elements.get("#package-list").innerHTML, "");
+
+    location.hash = "#review";
+    events.get("hashchange")();
+    assert.equal(elements.get("#packages-page").hidden, true);
+    assert.equal(elements.get("#placeholder").hidden, false);
+
+    location.hash = "#history";
+    events.get("hashchange")();
+    assert.equal(elements.get("#history-page")?.hidden, false);
+    assert.equal(elements.get("#placeholder").hidden, true);
+
+    location.hash = "#dashboard";
+    events.get("hashchange")();
+    assert.equal(elements.get("#history-page").hidden, true);
+    events.get("#check-buttonclick")();
+
+    location.hash = "#history";
+    events.get("hashchange")();
+    assert.equal(elements.get("#history-latest"), undefined);
+    pendingChecks.shift()();
+    assert.match(elements.get("#history-latest").textContent, /Completed at .+ · 16 fictional updates/);
+  } finally {
+    Object.assign(globalThis, previousGlobals);
+  }
+});
