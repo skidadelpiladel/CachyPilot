@@ -48,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes libegl1
-      - run: node --test web/sample-data.test.js
+      - run: node --test --test-concurrency=1 web/sample-data.test.js web/demo/app.test.js
       - run: uv run pytest -q
       - run: uv run ruff check .
       - run: uv run ruff format --check .

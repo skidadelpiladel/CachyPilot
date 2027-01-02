@@ -81,10 +81,12 @@ separate step. See the [published beta release notes](https://github.com/skidade
 
 The [download site](https://skidadelpiladel.github.io/CachyPilot/) lives in
 `web/`. Its interactive demo uses fictional update data and has no system
-access. To preview both pages locally, run
+access. Packages filters three sample rows from the 16 fictional updates.
+History shows the latest completed simulation until the page reloads.
+To preview both pages locally, run
 `python -m http.server 8000 --directory web` and open `http://localhost:8000`.
-Run `node --test web/sample-data.test.js` to check the static links and demo
-fixtures. GitHub Actions publishes changes to `web/` merged into
+Run `node --test --test-concurrency=1 web/sample-data.test.js web/demo/app.test.js`
+to check static links, simulated checks, filters and history. GitHub Actions publishes changes to `web/` merged into
 `feature/update-detection`.
 
 ## How update detection works
