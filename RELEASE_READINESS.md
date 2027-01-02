@@ -1,11 +1,25 @@
 # Release readiness
 
+## Unreleased Arch candidate
+
+The checked-in `0.1.1beta2-1` recipe pins Midnight Blue application commit
+`16478fe388f2bfdc71b6f51a9bd9bedeebf448d4`. Regular CI substitutes its
+tested revision. For a pinned build, set `pinned_source=true` and supply
+that full SHA as `expected_source` from the reviewed application revision.
+The pin must match, be an ancestor of the workflow revision and have identical
+application files and license. The build checkout and installed files are
+verified separately. Regular CI artifacts do not establish a pinned release.
+
+Disposable Arch CI upgrades 0.1.0 to the checksum-verified Beta 1 package,
+saves a synthetic partial check, then opens that history under the candidate.
+A separate XDG directory covers fresh startup, check, relaunch and removal.
+
 ## 0.1.1 Beta 1
 
 - Public [prerelease `v0.1.1-beta.1`](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.1-beta.1),
   excluded from Latest. The tag points to `866c30dda619f19c82bd701ffa3bfb286198ae79`.
 - App version: `0.1.1`. Arch package version and release: `0.1.1beta1-1`.
-- The checked-in PKGBUILD pins frozen application commit
+- The tagged PKGBUILD pins frozen application commit
   `6b70906dd5c049ecc9445b61f4828190d58213ba`.
 - The previously published [0.1.0 prerelease](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.0)
   supplies `cachypilot-0.1.0-0-any.pkg.tar.zst`, the digest-checked upgrade fixture.

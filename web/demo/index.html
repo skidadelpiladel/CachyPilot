@@ -29,6 +29,23 @@
           <div class="lower-grid"><section class="card analysis"><div class="section-heading"><h2>Update volume</h2><span class="badge">ANALYSIS</span></div><div class="volume"><div class="volume-number" id="volume-count">—</div><div><strong id="volume-label">—</strong><p>Volume analysis is informational and does not imply security risk.</p></div></div><div class="meter"><span id="meter-fill"></span></div><div class="meter-labels"><span>0</span><span>Review threshold · 100</span><span>200+</span></div></section>
           <section class="card last-check"><div class="section-heading"><h2>Last check</h2></div><strong id="last-time">Today · 09:41</strong><p id="check-state">Sample check completed</p></section></div>
         </section>
+        <section id="packages-page" class="card" hidden>
+          <p>This preview shows a subset of the dashboard’s fictional updates.</p>
+          <label for="package-source">Source</label>
+          <select id="package-source">
+            <option value="">All sources</option>
+            <option value="pacman">Pacman</option>
+            <option value="aur">AUR</option>
+            <option value="flatpak">Flatpak</option>
+          </select>
+          <p id="package-status" role="status"></p>
+          <ul id="package-list" aria-label="Example package updates"></ul>
+        </section>
+        <section id="history-page" class="card last-check" hidden aria-labelledby="history-heading">
+          <h2 id="history-heading">Latest simulated check</h2>
+          <p>Fictional results for this page session. Reloading clears the history.</p>
+          <p id="history-latest" role="status">No simulated check yet. Use Simulate check on the Dashboard to start.</p>
+        </section>
         <section id="placeholder" class="card placeholder" hidden><h2 id="placeholder-title">Packages</h2><p>Explore this view in the desktop app.</p><a href="../#features">See the desktop screenshots</a></section>
         <footer><a href="../">Back to the CachyPilot download page</a></footer>
       </main>

@@ -237,7 +237,6 @@ class MainWindow(QMainWindow):
         worker.start()
 
     def _on_preference_failure(self, message: str) -> None:
-        self._dashboard.set_history_error(message)
         self.statusBar().showMessage(message, 6000)
 
     def _on_meta_worker_finished(self, worker: DatabaseMetaWorker) -> None:

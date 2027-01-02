@@ -419,6 +419,17 @@ class TestTransactionPlanning:
                 now=NOW,
             )
 
+    @pytest.mark.parametrize("confirmed", [1, "false"])
+    def test_rejects_non_boolean_confirmation(self, confirmed: object) -> None:
+        with pytest.raises(ConfirmationRequiredError):
+            create_transaction_plan(
+                make_result(),
+                ALL_KEYS,
+                confirmed=confirmed,  # type: ignore[arg-type]
+                backends=make_backends(),
+                now=NOW,
+            )
+
     def test_creates_validated_plan_without_executing(self) -> None:
         backends = make_backends()
         result = make_result()
@@ -584,3 +595,15 @@ class TestTransactionPlanning:
         result = make_result(finished_at=slightly_future)
         validation = validate_selection(result, ALL_KEYS, backends=make_backends(), now=NOW)
         assert validation.is_valid
+
+
+@pytest.mark.parametrize("available_version", ["1.2.64-1", "9.0"])
+def test_plan_rejects_duplicate_result_rows(available_version: str) -> None:
+    aur = next(update for update in sample_updates() if update.source is BackendKind.AUR)
+    result = make_result([aur, replace(aur, available_version=available_version)])
+
+    validation = validate_selection(result, [aur.key], now=NOW)
+    assert not validation.is_valid
+    assert any("duplicate" in error for error in validation.errors)
+    with pytest.raises(InvalidSelectionError, match="duplicate"):
+        create_transaction_plan(result, [aur.key], confirmed=True, now=NOW)

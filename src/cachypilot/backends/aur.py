@@ -43,7 +43,7 @@ _PARU_UPGRADE_RE = re.compile(
 
 
 def _parse_aur_upgrades(output: str, pattern: re.Pattern[str], helper: str) -> list[Update]:
-    updates: list[Update] = []
+    updates: dict[str, Update] = {}
     for raw_line in strip_ansi(output).splitlines():
         line = raw_line.strip()
         if not line:
@@ -53,18 +53,18 @@ def _parse_aur_upgrades(output: str, pattern: re.Pattern[str], helper: str) -> l
             raise UpdateParseError(f"unexpected {helper} output: {line!r}")
         name = match.group("name")
         suffix = match.group("suffix") or ""
-        updates.append(
-            Update(
-                package_id=name,
-                name=name,
-                installed_version=match.group("installed"),
-                available_version=match.group("available"),
-                source=BackendKind.AUR,
-                repository="AUR",
-                ignored="[ignored]" in suffix,
-            )
+        update = Update(
+            package_id=name,
+            name=name,
+            installed_version=match.group("installed"),
+            available_version=match.group("available"),
+            source=BackendKind.AUR,
+            repository="AUR",
+            ignored="[ignored]" in suffix,
         )
-    return updates
+        if updates.setdefault(name, update) != update:
+            raise UpdateParseError(f"conflicting {helper} rows for {name!r}")
+    return list(updates.values())
 
 
 def parse_yay_upgrades(output: str) -> list[Update]:
@@ -93,8 +93,10 @@ class AurBackend(PackageBackend):
         runner: CommandRunner | None = None,
         which: Callable[[str], str | None] = shutil.which,
     ) -> None:
+        if helper is not None and helper not in AUR_HELPERS:
+            raise ValueError("AUR helper must be paru or yay")
         super().__init__(runner=runner, which=which)
-        self._helper = helper or self._find_helper()
+        self._helper = self._find_helper() if helper is None else helper
 
     def _find_helper(self) -> str | None:
         for name in AUR_HELPERS:
@@ -141,10 +143,11 @@ class AurBackend(PackageBackend):
                 f"{helper} -Qua failed with exit code {result.returncode}: {message}"
             )
 
+        if result.returncode == 1 and result.stderr.strip():
+            raise UpdateCheckError(f"{helper} -Qua failed: {result.stderr.strip()}")
+
         if result.stdout.strip():
             parser = parse_paru_upgrades if helper == "paru" else parse_yay_upgrades
             return parser(result.stdout)
 
-        if result.returncode == 1 and result.stderr.strip():
-            raise UpdateCheckError(f"{helper} -Qua failed: {result.stderr.strip()}")
         return []

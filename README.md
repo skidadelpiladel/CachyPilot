@@ -41,7 +41,10 @@ Runtime tools (only the ones you want to check):
 
 No new Python dependencies are needed for update detection.
 
-## Arch package (0.1.1 Beta 1)
+## Arch package
+
+The default branch builds an **unreleased** `0.1.1beta2-1` candidate.
+The public download below is still Beta 1.
 
 `packaging/arch/PKGBUILD` installs the Python package under `/usr/lib/cachypilot`,
 provides `/usr/bin/cachypilot` and a desktop entry, and depends on system Python
@@ -78,10 +81,12 @@ separate step. See the [published beta release notes](https://github.com/skidade
 
 The [download site](https://skidadelpiladel.github.io/CachyPilot/) lives in
 `web/`. Its interactive demo uses fictional update data and has no system
-access. To preview both pages locally, run
+access. Packages filters three sample rows from the 16 fictional updates.
+History shows the latest completed simulation until the page reloads.
+To preview both pages locally, run
 `python -m http.server 8000 --directory web` and open `http://localhost:8000`.
-Run `node --test web/sample-data.test.js` to check the static links and demo
-fixtures. GitHub Actions publishes changes to `web/` merged into
+Run `node --test --test-concurrency=1 web/sample-data.test.js web/demo/app.test.js`
+to check static links, simulated checks, filters and history. GitHub Actions publishes changes to `web/` merged into
 `feature/update-detection`.
 
 ## How update detection works
@@ -109,6 +114,7 @@ when that work finishes, even if history is unavailable.
 ### AUR: `yay -Qua` and `paru -Qua`
 
 - The installed helper is detected (`paru` preferred over `yay`).
+  Explicit backend overrides accept only those two helper names.
 - The backend runs only `<helper> -Qua`, the documented non-mutating AUR
   upgrade query. It never builds, installs, upgrades or syncs.
 - `yay` and `paru` have separate output parsers:
@@ -354,7 +360,7 @@ package-manager conflict checks atomically on the privileged side.
 ## Current capabilities
 
 - Terminal banner and thin `main.py` launcher.
-- System detection from `uname` and `/etc/os-release`.
+- System detection from `uname` and `/etc/os-release`, with `/usr/lib/os-release` as a fallback when the default file is missing.
 - Backend discovery for pacman, AUR (`paru`/`yay`) and Flatpak.
 - Installed package listing with accurate source labels:
   - pacman native/repository packages: `pacman -Qn`

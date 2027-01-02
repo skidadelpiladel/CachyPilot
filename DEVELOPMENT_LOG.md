@@ -668,3 +668,85 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Contextual graphics guidance
 
 - Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.
+
+## Arch candidate provenance and Beta 1 upgrade gate
+
+- Pin the unreleased 0.1.1beta2-1 recipe to a2f187d. Validate the requested SHA before building and check the builder checkout against it. Retain normal CI substitution.
+- Seed partial history under checksum-verified Beta 1 and reopen it under the candidate in disposable Arch CI. Keep fresh-install checks separate. Six local source-selection fixtures and shell syntax checks passed without host package operations.
+
+## Browser Packages preview
+
+- Add a filterable subset of fictional updates to the static demo. The Flatpak filter explains why it has no sample rows.
+
+- The browser demo History view shows the latest completed simulation for the current page session using fictional data.
+
+## Flatpak update identity
+
+- Reject app update rows whose application ID conflicts with the ref, avoiding a mismatched package identity in results.
+
+## Conflicting repository update rows
+
+- Reject checkupdates output that lists different versions for one package instead of letting aggregation pick a row. Identical rows still count once.
+
+## Conflicting AUR update rows
+
+- Collapse identical parsed rows and reject conflicting versions or ignored flags from either supported helper.
+
+## Conflicting Flatpak versions
+
+- Report contradictory target versions for the same ref and origin within one installation. Preserve results from the other installation and allow distinct refs.
+
+## Check history timestamp validation
+
+- Reject results with invalid timestamp order, missing timezone information, or a start timestamp that differs from the stored run. The original run remains incomplete and can accept its valid result.
+
+## History source count consistency
+
+- Check persisted counts against the updates for each source, even when the overall total matches. Invalid completion leaves the original run available for a valid retry.
+
+## Update source scope validation
+
+- Reject malformed installation scopes before publishing source results, preserving updates from unaffected sources. Use the same permitted Flatpak scopes in aggregation and planning.
+
+## Unique update sources
+
+- Reject duplicate backend kinds at manager construction to prevent ambiguous source statuses and unpersistable history results.
+
+## Explicit transaction confirmation
+
+- Require boolean True when creating a transaction plan or preparing a simulation. Pure tests reproduce previously accepted truthy values.
+
+## Duplicate update rows in transaction plans
+
+- Reject a malformed result containing duplicate package identities before creating a plan. Repeated selection keys still represent one selected update.
+
+## AUR partial query failure
+
+- Preserve the helper error for exit code 1 even when the same command emits an update row. The synthetic test covers both empty and populated stdout.
+
+## AUR helper overrides
+
+- Reject unsupported explicit helper names before executable lookup. Automatic detection and explicit paru or yay selection remain supported.
+
+## XDG directory validation
+
+- Ignore relative XDG directory overrides so configuration, cache and history do not depend on the launch directory. Absolute overrides remain supported.
+
+## Command timeout validation
+
+- Reject negative and non-finite subprocess timeouts before starting a child. Keep zero as an immediate timeout and preserve the explicit None option.
+
+## Distribution metadata fallback
+
+- Read the vendor os-release file when the default path is missing. Keep locally supplied metadata authoritative and avoid fallback for explicit custom paths.
+
+## Desktop check and selection feedback
+
+- Reuse the dashboard's incomplete-check decision for zero results, including partial checks. Select all shown adds visible rows and is disabled for an empty filter. Preference errors stay in the status bar without replacing saved history.
+- Reproduced all three issues with direct mocked callbacks. Added widget regressions with dashboard refresh suppressed for isolated checks.
+
+## Integrated Beta 2 candidate
+
+- Repin the unreleased recipe to 16478fe388f2bfdc71b6f51a9bd9bedeebf448d4 after integrating #34 through #42. Public downloads remain on Beta 1.
+
+- Pinned dispatch 53267783424 failed Git ownership validation in the Arch job container. Scope workspace trust to the two provenance commands for the exact Actions checkout, leaving ancestry and content checks intact.

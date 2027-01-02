@@ -79,7 +79,7 @@ class PacmanBackend(PackageBackend):
 
 def parse_checkupdates_output(output: str) -> list[Update]:
     """Parse ``checkupdates`` output into repository updates."""
-    updates: list[Update] = []
+    updates: dict[str, Update] = {}
     for raw_line in strip_ansi(output).splitlines():
         line = raw_line.strip()
         if not line:
@@ -88,13 +88,13 @@ def parse_checkupdates_output(output: str) -> list[Update]:
         if match is None:
             raise UpdateParseError(f"unexpected checkupdates output: {line!r}")
         name = match.group("name")
-        updates.append(
-            Update(
-                package_id=name,
-                name=name,
-                installed_version=match.group("installed"),
-                available_version=match.group("available"),
-                source=BackendKind.PACMAN,
-            )
+        update = Update(
+            package_id=name,
+            name=name,
+            installed_version=match.group("installed"),
+            available_version=match.group("available"),
+            source=BackendKind.PACMAN,
         )
-    return updates
+        if updates.setdefault(name, update) != update:
+            raise UpdateParseError(f"conflicting checkupdates rows for {name!r}")
+    return list(updates.values())
