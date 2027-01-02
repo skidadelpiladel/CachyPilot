@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -33,11 +34,14 @@ UPDATES_COLUMNS = ["Source", "Package", "Installed", "Available", "Remote"]
 def _make_table(parent: QWidget, headers: list[str]) -> QTableWidget:
     table = QTableWidget(0, len(headers), parent)
     table.setHorizontalHeaderLabels(headers)
+    table.setAlternatingRowColors(True)
+    table.setShowGrid(False)
     table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     table.verticalHeader().setVisible(False)
-    table.verticalHeader().setDefaultSectionSize(27)
+    table.verticalHeader().setDefaultSectionSize(34)
     header = table.horizontalHeader()
+    header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
     header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
     header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
     for column in range(2, len(headers)):
@@ -76,20 +80,24 @@ class PackagesPage(QWidget):
         self._last_plan: TransactionPlan | None = None
         self._installed_worker: InstalledPackagesWorker | None = None
 
+        self.setObjectName("PackagesPage")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setContentsMargins(20, 16, 20, 14)
         layout.setSpacing(12)
 
         title = QLabel("Packages", self)
         title.setObjectName("PageTitle")
         layout.addWidget(title)
 
-        note = QLabel("Read-only. Select updates to review a plan.", self)
+        note = QLabel("Review detected updates or browse installed packages.", self)
         note.setObjectName("Hint")
         note.setWordWrap(True)
         layout.addWidget(note)
 
         self._tabs = QTabWidget(self)
+        self._tabs.setObjectName("PackageTabs")
+        self._tabs.setAccessibleName("Package views")
         self._tabs.addTab(self._build_updates_tab(), "Available Updates")
         self._tabs.addTab(self._build_installed_tab(), "Installed Packages")
         layout.addWidget(self._tabs, 1)
@@ -102,13 +110,20 @@ class PackagesPage(QWidget):
 
     def _build_updates_tab(self) -> QWidget:
         tab = QWidget(self)
+        tab.setObjectName("PackageView")
         layout = QVBoxLayout(tab)
-        layout.setContentsMargins(12, 14, 12, 12)
+        layout.setContentsMargins(0, 10, 0, 0)
         layout.setSpacing(10)
 
-        controls = QHBoxLayout()
-        controls.addWidget(QLabel("Source:", tab))
+        toolbar = QFrame(tab)
+        toolbar.setObjectName("Panel")
+        controls = QHBoxLayout(toolbar)
+        controls.setContentsMargins(12, 8, 12, 8)
+        source_label = QLabel("&Source", toolbar)
+        controls.addWidget(source_label)
         self._filter_combo = QComboBox(tab)
+        source_label.setBuddy(self._filter_combo)
+        self._filter_combo.setAccessibleName("Update source")
         self._filter_combo.addItem("All sources", None)
         for kind in BackendKind:
             self._filter_combo.addItem(kind.value.capitalize(), kind.value)
@@ -119,11 +134,14 @@ class PackagesPage(QWidget):
         self._updates_check_button = QPushButton("Check for Updates", tab)
         self._updates_check_button.setObjectName("PrimaryAction")
         self._updates_check_button.clicked.connect(self.check_requested.emit)
-        controls.addWidget(self._updates_check_button)
         controls.addStretch(1)
-        layout.addLayout(controls)
+        controls.addWidget(self._updates_check_button)
+        layout.addWidget(toolbar)
 
-        selection_controls = QHBoxLayout()
+        selection_bar = QFrame(tab)
+        selection_bar.setObjectName("Panel")
+        selection_controls = QHBoxLayout(selection_bar)
+        selection_controls.setContentsMargins(12, 8, 12, 8)
         self._select_all_button = QPushButton("Select all shown", tab)
         self._select_all_button.clicked.connect(self._select_all_updates)
         selection_controls.addWidget(self._select_all_button)
@@ -135,10 +153,10 @@ class PackagesPage(QWidget):
         selection_controls.addWidget(self._selected_label)
         selection_controls.addStretch(1)
         self._review_button = QPushButton("Review Selected\u2026", tab)
+        self._review_button.setObjectName("ReviewSelection")
         self._review_button.setEnabled(False)
         self._review_button.clicked.connect(self.open_review_dialog)
         selection_controls.addWidget(self._review_button)
-        layout.addLayout(selection_controls)
 
         pacman_hint = QLabel(
             "Pacman updates are selected together for a full-system upgrade.",
@@ -146,10 +164,9 @@ class PackagesPage(QWidget):
         )
         pacman_hint.setObjectName("Hint")
         pacman_hint.setWordWrap(True)
-        layout.addWidget(pacman_hint)
 
         self._updates_status = QLabel("No update check has been run yet.", tab)
-        self._updates_status.setObjectName("Hint")
+        self._updates_status.setObjectName("PanelHeading")
         self._updates_status.setWordWrap(True)
         layout.addWidget(self._updates_status)
 
@@ -161,8 +178,14 @@ class PackagesPage(QWidget):
         layout.addWidget(self._updates_errors)
 
         self._updates_table = _make_table(tab, UPDATES_COLUMNS)
+        self._updates_table.setAccessibleName("Available package updates")
+        self._updates_table.setTabKeyNavigation(False)
         self._updates_table.itemChanged.connect(self._on_item_changed)
         layout.addWidget(self._updates_table, 1)
+        layout.addWidget(selection_bar)
+        layout.addWidget(pacman_hint)
+        QWidget.setTabOrder(self._updates_check_button, self._updates_table)
+        QWidget.setTabOrder(self._updates_table, self._select_all_button)
         self._update_selection_controls()
         return tab
 
@@ -373,22 +396,33 @@ class PackagesPage(QWidget):
 
     def _build_installed_tab(self) -> QWidget:
         tab = QWidget(self)
+        tab.setObjectName("PackageView")
         layout = QVBoxLayout(tab)
-        layout.setContentsMargins(12, 14, 12, 12)
+        layout.setContentsMargins(0, 10, 0, 0)
         layout.setSpacing(10)
 
-        controls = QHBoxLayout()
-        self._refresh_button = QPushButton("Load installed packages", tab)
-        self._refresh_button.clicked.connect(self.refresh)
-        controls.addWidget(self._refresh_button)
-        self._summary = QLabel("", tab)
+        inventory = QFrame(tab)
+        inventory.setObjectName("Panel")
+        controls = QHBoxLayout(inventory)
+        controls.setContentsMargins(12, 10, 12, 10)
+        description = QVBoxLayout()
+        title = QLabel("Package inventory", inventory)
+        title.setObjectName("PanelHeading")
+        description.addWidget(title)
+        self._summary = QLabel("Load the inventory from your configured sources.", inventory)
+        self._summary.setTextFormat(Qt.TextFormat.PlainText)
         self._summary.setObjectName("Hint")
         self._summary.setWordWrap(True)
-        controls.addWidget(self._summary)
-        controls.addStretch(1)
-        layout.addLayout(controls)
+        description.addWidget(self._summary)
+        controls.addLayout(description, 1)
+        self._refresh_button = QPushButton("Load installed packages", inventory)
+        self._refresh_button.setObjectName("PrimaryAction")
+        self._refresh_button.clicked.connect(self.refresh)
+        controls.addWidget(self._refresh_button)
+        layout.addWidget(inventory)
 
         self._table = _make_table(tab, ["Source", "Package", "Version"])
+        self._table.setAccessibleName("Installed package inventory")
         layout.addWidget(self._table, 1)
         return tab
 

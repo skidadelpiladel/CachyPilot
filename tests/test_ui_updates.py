@@ -1101,3 +1101,26 @@ def test_zero_updates_with_incomplete_sources(
         "No updates available" if state == "complete" else "No updates found (check incomplete)"
     )
     assert page._total_updates_label.text() == expected
+
+
+def test_compact_package_actions_follow_table_in_keyboard_order(qapp: QApplication) -> None:
+    page = PackagesPage(fake_backends())
+    page.resize(736, 518)
+    page.set_check_result(make_result(sample_updates()))
+    page.show()
+    qapp.processEvents()
+    try:
+        page._filter_combo.setFocus()
+        QTest.keyClick(page._filter_combo, Qt.Key.Key_Tab)
+        assert page._updates_check_button.hasFocus()
+        QTest.keyClick(page._updates_check_button, Qt.Key.Key_Tab)
+        assert page._updates_table.hasFocus()
+        QTest.keyClick(page._updates_table, Qt.Key.Key_Tab)
+        assert page._select_all_button.hasFocus()
+        QTest.keyClick(page._select_all_button, Qt.Key.Key_Space)
+        assert page._review_button.isEnabled()
+        page._tabs.setCurrentIndex(1)
+        assert page._table.isVisible()
+        assert page._refresh_button.isVisible()
+    finally:
+        page.close()
