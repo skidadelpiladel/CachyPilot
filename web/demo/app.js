@@ -16,7 +16,7 @@ function render() {
   $("#sources").innerHTML = state.snapshot.sources.map((source) => `<article class="card source-card">
     <div class="source-top"><h3>${source.label}</h3><span class="source-state ${source.status === "unavailable" ? "warn" : ""}">${source.status.toUpperCase()}</span></div>
     <div class="source-count">${source.count}</div><div class="source-meta">${source.reason ?? "updates available"}</div></article>`).join("");
-  $("#check-button").disabled = state.checking;
+  $("#check-button").setAttribute("aria-disabled", String(state.checking));
   $("#check-button").textContent = state.checking ? "Checking…" : "Simulate check";
 }
 
