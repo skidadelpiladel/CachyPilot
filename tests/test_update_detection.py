@@ -128,6 +128,14 @@ class TestPacmanUpdateDetection:
         with pytest.raises(UpdateCheckError, match="timed out"):
             self.backend(runner).list_updates()
 
+    def test_conflicting_versions_for_same_package_are_rejected(
+        self, fake_runner: FakeRunner
+    ) -> None:
+        fake_runner.add([CHECKUPDATES], stdout="bash 1 -> 2\nbash 1 -> 3\n")
+
+        with pytest.raises(UpdateParseError, match=r"conflicting.*bash"):
+            self.backend(fake_runner).list_updates()
+
     def test_malformed_stdout_is_reported(self, fake_runner: FakeRunner) -> None:
         fake_runner.add([CHECKUPDATES], stdout="not a real line\n")
         with pytest.raises(UpdateParseError):
@@ -583,6 +591,32 @@ class TestFlatpakUpdateDetection:
         ]
         assert all(u.installed_version == "1.2" for u in updates)
 
+    def test_conflicting_versions_for_one_ref_preserve_the_other_installation(
+        self, fake_runner: FakeRunner
+    ) -> None:
+        ref = "org.gimp.GIMP/x86_64/stable"
+        row = f"app/{ref}\torg.gimp.GIMP\tGIMP\t"
+        register_flatpak(
+            fake_runner,
+            "system",
+            installed=f"{ref}\t2.10.38\n",
+            updates=row + "2.10.40\tflathub\n" + row + "3.0.0\tflathub\n",
+        )
+        register_flatpak(
+            fake_runner,
+            "user",
+            installed=f"{ref}\t2.10.39\n",
+            updates=row + "2.10.40\tflathub\n",
+        )
+        backend = self.backend(fake_runner)
+
+        assert [(u.installation, u.available_version) for u in backend.list_updates()] == [
+            ("user", "2.10.40")
+        ]
+        assert any(
+            "conflicting" in warning and "--system" in warning for warning in backend.last_warnings
+        )
+
     def test_duplicate_within_installation_fills_missing_installed_version(
         self, fake_runner: FakeRunner
     ) -> None:
@@ -670,12 +704,19 @@ class TestFlatpakUpdateDetection:
         with pytest.raises(UpdateCheckError, match="boom"):
             self.backend(fake_runner).list_updates()
 
-    def test_malformed_output_is_reported(self, fake_runner: FakeRunner) -> None:
+    @pytest.mark.parametrize(
+        "output",
+        [
+            "garbage\n",
+            "app/org.gimp.GIMP/x86_64/stable\torg.videolan.VLC\tGIMP\t2.10.40\tflathub\n",
+        ],
+    )
+    def test_malformed_output_is_reported(self, fake_runner: FakeRunner, output: str) -> None:
         register_flatpak(
             fake_runner,
             "system",
             installed="org.gimp.GIMP/x86_64/stable\t2.10.38\n",
-            updates="garbage\n",
+            updates=output,
         )
         register_flatpak(fake_runner, "user")
         with pytest.raises(UpdateCheckError, match="unexpected flatpak"):

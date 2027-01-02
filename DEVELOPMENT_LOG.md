@@ -679,3 +679,19 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Add a filterable subset of fictional updates to the static demo. The Flatpak filter explains why it has no sample rows.
 
 - The browser demo History view shows the latest completed simulation for the current page session using fictional data.
+
+## Flatpak update identity
+
+- Reject app update rows whose application ID conflicts with the ref, avoiding a mismatched package identity in results.
+
+## Conflicting repository update rows
+
+- Reject checkupdates output that lists different versions for one package instead of letting aggregation pick a row. Identical rows still count once.
+
+## Conflicting AUR update rows
+
+- Collapse identical parsed rows and reject conflicting versions or ignored flags from either supported helper.
+
+## Conflicting Flatpak versions
+
+- Report contradictory target versions for the same ref and origin within one installation. Preserve results from the other installation and allow distinct refs.
