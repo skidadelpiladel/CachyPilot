@@ -672,3 +672,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## XDG directory validation
 
 - Ignore relative XDG directory overrides so configuration, cache and history do not depend on the launch directory. Absolute overrides remain supported.
+
+## Command timeout validation
+
+- Reject negative and non-finite subprocess timeouts before starting a child. Keep zero as an immediate timeout and preserve the explicit None option.
