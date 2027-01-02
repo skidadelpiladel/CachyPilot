@@ -347,7 +347,7 @@ def create_transaction_plan(
     Requires explicit confirmation and never runs any command or backend
     mutation. Raises a :class:`TransactionError` subclass when validation fails.
     """
-    if not confirmed:
+    if confirmed is not True:
         raise ConfirmationRequiredError(
             "Explicit confirmation is required before creating a transaction plan."
         )
