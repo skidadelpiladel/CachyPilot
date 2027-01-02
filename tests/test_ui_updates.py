@@ -1033,3 +1033,71 @@ class TestMainWindowUpdateChecks:
         window._update_worker = None
         new_worker.deleteLater()
         window.close()
+
+
+def test_select_all_respects_source_filter(qapp: QApplication) -> None:
+    page = PackagesPage(fake_backends())
+    updates = sample_updates()
+    page.set_check_result(make_result(updates))
+    page.set_source_filter("aur")
+    page._select_all_button.click()
+
+    assert page._selected_keys == {
+        update.key for update in updates if update.source is BackendKind.AUR
+    }
+
+    page.set_source_filter("flatpak")
+    page._select_all_button.click()
+    assert page._selected_keys == {
+        update.key for update in updates if update.source is not BackendKind.PACMAN
+    }
+
+    page.set_check_result(make_result([updates[0]]))
+    assert not page._select_all_button.isEnabled()
+
+
+def test_preference_write_failure_preserves_dashboard_history(
+    qapp: QApplication, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(DashboardPage, "refresh", lambda self: None)
+    database = Database(tmp_path / "history.sqlite")
+    database.initialise()
+    database.begin_check(make_result().started_at)
+    window = MainWindow(backends=[])
+    try:
+        window._show_history(database.list_check_history())
+        summary = window._dashboard._history_label.text()
+        assert "incomplete" in summary
+
+        window._on_preference_failure("Could not save application preference")
+
+        assert window.statusBar().currentMessage() == "Could not save application preference"
+        assert window._dashboard._history_label.text() == summary
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("state", ["failed", "unavailable", "partial", "complete"])
+def test_zero_updates_with_incomplete_sources(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, state: str
+) -> None:
+    monkeypatch.setattr(DashboardPage, "refresh", lambda self: None)
+    page = DashboardPage(fake_backends())
+    result = make_result()
+    if state == "failed":
+        result = make_result(failed={BackendKind.AUR: "helper timed out"})
+    elif state == "unavailable":
+        result = make_result(unavailable={BackendKind.AUR: "helper missing"})
+    elif state == "partial":
+        result = replace(
+            result,
+            statuses=tuple(
+                replace(status, partial=True) if status.kind is BackendKind.FLATPAK else status
+                for status in result.statuses
+            ),
+        )
+    page.set_check_result(result)
+    expected = (
+        "No updates available" if state == "complete" else "No updates found (check incomplete)"
+    )
+    assert page._total_updates_label.text() == expected
