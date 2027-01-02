@@ -79,8 +79,8 @@ jobs:
             exit 1
           fi
           if [ "$PINNED" = true ]; then
-            git merge-base --is-ancestor "$pin" "$GITHUB_SHA"
-            git diff --exit-code "$pin" "$GITHUB_SHA" -- src/cachypilot LICENSE
+            git -c safe.directory="$GITHUB_WORKSPACE" merge-base --is-ancestor "$pin" "$GITHUB_SHA"
+            git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code "$pin" "$GITHUB_SHA" -- src/cachypilot LICENSE
           fi
           echo "APP_SOURCE=$pin" >> "$GITHUB_ENV"
           echo "Workflow $GITHUB_SHA expects application $pin"
