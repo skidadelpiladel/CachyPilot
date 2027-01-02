@@ -668,3 +668,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Contextual graphics guidance
 
 - Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.
+
+## XDG directory validation
+
+- Ignore relative XDG directory overrides so configuration, cache and history do not depend on the launch directory. Absolute overrides remain supported.
