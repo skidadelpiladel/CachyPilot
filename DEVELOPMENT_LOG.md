@@ -676,3 +676,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Conflicting repository update rows
 
 - Reject checkupdates output that lists different versions for one package instead of letting aggregation pick a row. Identical rows still count once.
+
+## Conflicting AUR update rows
+
+- Collapse identical parsed rows and reject conflicting versions or ignored flags from either supported helper.
