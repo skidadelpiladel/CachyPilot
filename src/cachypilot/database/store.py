@@ -247,6 +247,10 @@ class Database:
         )
         if sum(s.update_count for s in by_source.values()) != result.total:
             raise ValueError("source update counts do not match result total")
+        if any(
+            status.update_count != result.count_for(status.kind) for status in by_source.values()
+        ):
+            raise ValueError("source update counts do not match the updates for each source")
         with self.session() as connection:
             cursor = connection.execute(
                 "UPDATE check_runs SET finished_at=?, outcome=?, total_updates=?, "
