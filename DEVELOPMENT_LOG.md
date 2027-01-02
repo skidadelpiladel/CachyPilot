@@ -668,3 +668,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Contextual graphics guidance
 
 - Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.
+
+## Check history timestamp validation
+
+- Reject results with invalid timestamp order, missing timezone information, or a start timestamp that differs from the stored run. The original run remains incomplete and can accept its valid result.
