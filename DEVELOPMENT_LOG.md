@@ -668,3 +668,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Contextual graphics guidance
 
 - Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.
+
+## Arch candidate provenance and Beta 1 upgrade gate
+
+- Pin the unreleased 0.1.1beta2-1 recipe to a2f187d. Validate the requested SHA before building and check the builder checkout against it. Retain normal CI substitution.
+- Seed partial history under checksum-verified Beta 1 and reopen it under the candidate in disposable Arch CI. Keep fresh-install checks separate. Six local source-selection fixtures and shell syntax checks passed without host package operations.

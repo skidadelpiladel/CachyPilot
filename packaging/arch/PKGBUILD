@@ -1,6 +1,6 @@
 # Maintainer: CachyPilot contributors
 pkgname=cachypilot
-pkgver=0.1.1beta1
+pkgver=0.1.1beta2
 pkgrel=1
 pkgdesc='Read-only update overview for CachyOS and Arch Linux'
 arch=('any')
@@ -11,7 +11,7 @@ optdepends=('pacman-contrib: Pacman update detection'
             'paru: AUR update detection'
             'yay: AUR update detection'
             'flatpak: Flatpak update detection')
-source=("cachypilot::git+https://github.com/skidadelpiladel/CachyPilot.git#commit=6b70906dd5c049ecc9445b61f4828190d58213ba")
+source=("cachypilot::git+https://github.com/skidadelpiladel/CachyPilot.git#commit=a2f187d84c8c60e4d2735ee1ff5f253b6aeb5c2f")
 sha256sums=('SKIP')
 
 package() {
