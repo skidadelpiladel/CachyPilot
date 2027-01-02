@@ -41,7 +41,10 @@ Runtime tools (only the ones you want to check):
 
 No new Python dependencies are needed for update detection.
 
-## Arch package (0.1.1 Beta 1)
+## Arch package
+
+The default branch builds an **unreleased** `0.1.1beta2-1` candidate.
+The public download below is still Beta 1.
 
 `packaging/arch/PKGBUILD` installs the Python package under `/usr/lib/cachypilot`,
 provides `/usr/bin/cachypilot` and a desktop entry, and depends on system Python
