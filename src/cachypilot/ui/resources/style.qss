@@ -399,3 +399,66 @@ QPushButton#ActivityColumn:hover, QPushButton#ActivityColumn:focus {
     border-color: #aac7ff;
     background: rgba(122, 162, 247, 24);
 }
+
+#PackagesPage, #PackageView, #HistoryPage {
+    background-color: #0e1017;
+}
+
+#PackagesPage QLabel, #HistoryPage QLabel {
+    background: transparent;
+}
+
+#PackagesPage QTabWidget::pane {
+    border: none;
+}
+
+#PackagesPage QTabBar::tab {
+    background: #171a24;
+    border: 1px solid #394465;
+    border-radius: 7px;
+    padding: 7px 14px;
+    margin-right: 6px;
+}
+
+#PackagesPage QTabBar::tab:selected {
+    background: #23385b;
+    border-color: #516fa7;
+    color: #eef3ff;
+}
+
+#PackagesPage QTabBar::tab:focus,
+#PackagesPage QComboBox:focus,
+#PackagesPage QTableWidget:focus,
+#HistoryChecks:focus, #HistoryDetails:focus {
+    border-color: #aac7ff;
+}
+
+#PackagesPage QTableWidget, #HistoryChecks, #HistoryDetails {
+    background-color: #171a24;
+    alternate-background-color: #1d2230;
+}
+
+#HistoryPage #HistorySummary {
+    background-color: #23385b;
+    border-color: #385585;
+    color: #eef3ff;
+}
+
+#PackagesPage QTableWidget::item {
+    padding-left: 6px;
+}
+
+#ReviewSelection:enabled {
+    color: #d6e5ff;
+    background: #23385b;
+    border-color: #516fa7;
+    font-weight: 600;
+}
+
+#ReviewSelection:enabled:hover {
+    background: #334776;
+}
+
+#ReviewSelection:focus {
+    border-color: #d6e5ff;
+}

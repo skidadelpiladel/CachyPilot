@@ -755,3 +755,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 
 - Share the Midnight Blue icon between Qt, the sidebar and the hicolor theme. Match the desktop file ID and icon name. Check installed icon bytes, Qt rendering and removal in disposable Arch CI.
 - The minimal Arch runner returned a null Qt pixmap for SVG in run 53272442112. Ship a 512 px PNG rendered from the vector master so Qt and launchers need no SVG plugin.
+
+## Midnight Blue Packages and History
+
+- Give updates a source toolbar and selection footer, put the installed inventory action beside its status, and give saved checks and the selected report separate panels.
+- Verified native sample-data layouts at 1120×720 and 800×540 and added a compact keyboard navigation regression for the update queue.

@@ -5,7 +5,15 @@ from __future__ import annotations
 from datetime import datetime
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QListWidget, QPlainTextEdit, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QPlainTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ...database.store import CheckHistoryEntry, CheckOutcome
 from ...updates.manager import SourceStatus
@@ -22,8 +30,11 @@ class HistoryPage(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._entries: tuple[CheckHistoryEntry, ...] = ()
+        self.setObjectName("HistoryPage")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setContentsMargins(20, 16, 20, 14)
+        layout.setSpacing(12)
 
         title = QLabel("Update History", self)
         title.setObjectName("PageTitle")
@@ -32,7 +43,7 @@ class HistoryPage(QWidget):
         self._status = QLabel("Loading update history…", self)
         self._status.setTextFormat(Qt.TextFormat.PlainText)
         self._status.setWordWrap(True)
-        layout.addWidget(self._status)
+        self._status.setObjectName("Hint")
 
         self._list = QListWidget(self)
         self._list.setObjectName("HistoryChecks")
@@ -42,18 +53,32 @@ class HistoryPage(QWidget):
         self._list.hide()
         split = QHBoxLayout()
         split.setSpacing(12)
-        left = QVBoxLayout()
+        saved = QFrame(self)
+        saved.setObjectName("Panel")
+        left = QVBoxLayout(saved)
+        left.setContentsMargins(12, 12, 12, 12)
+        heading = QLabel("Saved checks", saved)
+        heading.setObjectName("PanelHeading")
+        left.addWidget(heading)
+        left.addWidget(self._status)
         left.addWidget(self._list, 1)
         left.addStretch()
-        split.addLayout(left, 2)
-        right = QVBoxLayout()
-        split.addLayout(right, 3)
+        split.addWidget(saved, 2)
+
+        report = QFrame(self)
+        report.setObjectName("Panel")
+        right = QVBoxLayout(report)
+        right.setContentsMargins(12, 12, 12, 12)
+        heading = QLabel("Check report", report)
+        heading.setObjectName("PanelHeading")
+        right.addWidget(heading)
+        split.addWidget(report, 3)
         layout.addLayout(split, 1)
 
         self._summary = QLabel(self)
         self._summary.setObjectName("HistorySummary")
         self._summary.setWordWrap(True)
-        self._summary.hide()
+        self._summary.setText("Select a saved check to inspect its outcome.")
         right.addWidget(self._summary)
 
         self._details = QPlainTextEdit(self)
@@ -84,9 +109,6 @@ class HistoryPage(QWidget):
             f"Saved checks shown: {len(entries)}" if entries else "No saved checks yet."
         )
         if entries:
-            self._list.setMaximumHeight(
-                len(entries) * self._list.sizeHintForRow(0) + 2 * self._list.frameWidth()
-            )
             self._list.setCurrentRow(selected_row)
         else:
             self._summary.setText("Check for updates on the Dashboard to start your history.")
@@ -100,7 +122,8 @@ class HistoryPage(QWidget):
 
     def set_history_error(self, message: str) -> None:
         self._status.setText(message)
-        self._summary.setVisible(bool(self._entries))
+        if not self._entries:
+            self._summary.setText("Check details are unavailable.")
 
     def _show_check(self, row: int) -> None:
         if row < 0:
@@ -158,5 +181,4 @@ class HistoryPage(QWidget):
         lines.extend(
             ("", "Checks detect updates only. Package names and versions are not saved in History.")
         )
-        self._details.setMaximumHeight((len(lines) + 4) * self._details.fontMetrics().lineSpacing())
         self._details.setPlainText("\n".join(lines))
