@@ -369,7 +369,10 @@ class DashboardPage(QWidget):
     def set_check_result(self, result: UpdateCheckResult) -> None:
         self._last_result = result
         self._update_error_label.setVisible(False)
-        if result.total == 0:
+        incomplete = any(not s.ok or getattr(s, "partial", False) for s in result.statuses)
+        if result.total == 0 and incomplete:
+            self._total_updates_label.setText("No updates found (check incomplete)")
+        elif result.total == 0:
             self._total_updates_label.setText("No updates available")
         else:
             self._total_updates_label.setText(f"{result.total} update(s) available")
@@ -381,7 +384,6 @@ class DashboardPage(QWidget):
             f"({result.duration_seconds:.1f} s)"
         )
         analysis = analyse_updates(result)
-        incomplete = any(not s.ok or getattr(s, "partial", False) for s in result.statuses)
         self._recommendation.setText(
             "Check incomplete" if incomplete else analysis.recommendation.value.capitalize()
         )

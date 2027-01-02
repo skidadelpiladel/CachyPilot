@@ -668,3 +668,8 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Contextual graphics guidance
 
 - Suggest reviewing an exact pacman `mesa` update in Packages without changing priority. Failed or partial checks prompt a retry instead. Covered exact matching, ignored updates, source identity and retry precedence with synthetic results.
+
+## Desktop check and selection feedback
+
+- Reuse the dashboard's incomplete-check decision for zero results, including partial checks. Select all shown adds visible rows and is disabled for an empty filter. Preference errors stay in the status bar without replacing saved history.
+- Reproduced all three issues with direct mocked callbacks. Added widget regressions with dashboard refresh suppressed for isolated checks.
