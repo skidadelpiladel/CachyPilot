@@ -695,3 +695,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Conflicting Flatpak versions
 
 - Report contradictory target versions for the same ref and origin within one installation. Preserve results from the other installation and allow distinct refs.
+
+## Check history timestamp validation
+
+- Reject results with invalid timestamp order, missing timezone information, or a start timestamp that differs from the stored run. The original run remains incomplete and can accept its valid result.
+
+## History source count consistency
+
+- Check persisted counts against the updates for each source, even when the overall total matches. Invalid completion leaves the original run available for a valid retry.

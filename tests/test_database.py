@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -151,6 +152,74 @@ def test_history_rejects_missing_duplicate_and_mismatched_results(tmp_path: Path
     with pytest.raises(ValueError, match="total"):
         db.complete_check(run_id, result, analysis)
     assert db.list_check_history()[0].outcome.value == "running"
+
+
+@pytest.mark.parametrize("mismatch", ["wrong run", "backwards finish", "naive finish"])
+def test_history_rejects_invalid_timestamps_without_completing_run(
+    tmp_path: Path, mismatch: str
+) -> None:
+    db = Database(tmp_path / "history.db")
+    db.migrate()
+    result, analysis = _history_result(_statuses())
+    run_id = db.begin_check(result.started_at)
+    if mismatch == "wrong run":
+        invalid = replace(result, started_at=result.started_at - timedelta(minutes=1))
+    elif mismatch == "backwards finish":
+        invalid = replace(result, finished_at=result.started_at - timedelta(seconds=1))
+    else:
+        invalid = replace(result, finished_at=result.finished_at.replace(tzinfo=None))
+
+    with pytest.raises(ValueError, match="timestamp"):
+        db.complete_check(run_id, invalid, analysis)
+
+    entry = db.list_check_history()[0]
+    assert entry.outcome.value == "running"
+    assert entry.finished_at is None
+    assert not entry.sources
+    db.complete_check(run_id, result, analysis)
+    assert db.list_check_history()[0].outcome.value == "success"
+
+
+def test_history_rejects_swapped_counts_with_matching_total(tmp_path: Path) -> None:
+    db = Database(tmp_path / "history.db")
+    db.migrate()
+    result, analysis = _history_result(_statuses(), count=3)
+    updates = (
+        Update("bash", "bash", "1", "2", BackendKind.PACMAN),
+        Update("editor", "editor", "1", "2", BackendKind.PACMAN),
+        Update("theme", "theme", "1", "2", BackendKind.AUR),
+    )
+    swapped_counts = {BackendKind.PACMAN: 1, BackendKind.AUR: 2, BackendKind.FLATPAK: 0}
+    swapped = replace(
+        result,
+        updates=updates,
+        statuses=tuple(
+            replace(status, update_count=swapped_counts[status.kind]) for status in result.statuses
+        ),
+    )
+    run_id = db.begin_check(result.started_at)
+
+    with pytest.raises(ValueError, match="updates for each source"):
+        db.complete_check(run_id, swapped, analysis)
+
+    entry = db.list_check_history()[0]
+    assert entry.outcome.value == "running"
+    assert not entry.sources
+    corrected = replace(
+        swapped,
+        statuses=tuple(
+            replace(status, update_count=swapped.count_for(status.kind))
+            for status in swapped.statuses
+        ),
+    )
+    db.complete_check(run_id, corrected, analysis)
+    saved = db.list_check_history()[0]
+    assert saved.outcome.value == "success"
+    assert {source.source: source.update_count for source in saved.sources} == {
+        "pacman": 2,
+        "aur": 1,
+        "flatpak": 0,
+    }
 
 
 def test_history_completion_is_one_time_and_atomic(tmp_path: Path) -> None:
