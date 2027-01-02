@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Sequence
 
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from . import __version__
@@ -33,6 +34,8 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
     app = QApplication([sys.argv[0], *(argv or [])])
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
+    app.setDesktopFileName("cachypilot")
+    app.setWindowIcon(QIcon(str(resource_path("cachypilot.png"))))
     app.setApplicationVersion(__version__)
     app.setOrganizationName(APP_NAME)
     app.setStyle("Fusion")

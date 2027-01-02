@@ -120,7 +120,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(8, 18, 8, 14)
         layout.setSpacing(20)
         name = QLabel(sidebar)
-        name.setPixmap(line_icon("logo", size=30))
+        name.setPixmap(self.windowIcon().pixmap(QSize(30, 30), self.devicePixelRatioF()))
         name.setAccessibleName(APP_NAME)
         name.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._navigation = QListWidget(sidebar)

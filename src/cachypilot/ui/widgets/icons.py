@@ -6,7 +6,6 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygon
 
 _PATHS = {
-    "logo": "3 12 8 3 20 3 16 10 9 10 5 18 13 18 16 13 21 13 17 21 2 21 3 12",
     "Dashboard": "3 3 10 3 10 10 3 10 3 3;14 3 21 3 21 10 14 10 14 3;"
     "3 14 10 14 10 21 3 21 3 14;14 14 21 14 21 21 14 21 14 14",
     "Packages": "3 7 12 2 21 7 21 17 12 22 3 17 3 7 12 12 21 7;12 12 12 22;7 5 16 10",

@@ -80,7 +80,7 @@ jobs:
           fi
           if [ "$PINNED" = true ]; then
             git -c safe.directory="$GITHUB_WORKSPACE" merge-base --is-ancestor "$pin" "$GITHUB_SHA"
-            git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code "$pin" "$GITHUB_SHA" -- src/cachypilot LICENSE
+            git -c safe.directory="$GITHUB_WORKSPACE" diff --exit-code "$pin" "$GITHUB_SHA" -- src/cachypilot LICENSE packaging/arch/cachypilot.desktop
           fi
           echo "APP_SOURCE=$pin" >> "$GITHUB_ENV"
           echo "Workflow $GITHUB_SHA expects application $pin"
@@ -155,11 +155,14 @@ jobs:
           set -e
           test "$result" -eq 124
           test -f /tmp/cachypilot-xdg/cachypilot/cachypilot.db
-          test -f /usr/share/applications/cachypilot.desktop
+          grep -Fx 'Icon=cachypilot' /usr/share/applications/cachypilot.desktop
+          icon=/usr/share/icons/hicolor/512x512/apps/cachypilot.png
+          cmp "$icon" /usr/lib/cachypilot/cachypilot/ui/resources/cachypilot.png
           smoke /tmp/cachypilot-xdg check
           smoke /tmp/cachypilot-xdg relaunch
           yes | pacman -R cachypilot
           test ! -e /usr/bin/cachypilot
+          test ! -e "$icon"
           test -f /tmp/cachypilot-xdg/cachypilot/cachypilot.db
           sha256sum --check "$current.sha256"
       - uses: actions/upload-artifact@v4

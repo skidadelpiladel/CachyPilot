@@ -3,11 +3,11 @@
 ## Unreleased Arch candidate
 
 The checked-in `0.1.1beta2-1` recipe pins Midnight Blue application commit
-`16478fe388f2bfdc71b6f51a9bd9bedeebf448d4`. Regular CI substitutes its
+`3e4a74701f333ca3295c05bedd548476704629d6`. Regular CI substitutes its
 tested revision. For a pinned build, set `pinned_source=true` and supply
 that full SHA as `expected_source` from the reviewed application revision.
 The pin must match, be an ancestor of the workflow revision and have identical
-application files and license. The build checkout and installed files are
+application files, desktop entry and license. The build checkout and installed files are
 verified separately. Regular CI artifacts do not establish a pinned release.
 
 Disposable Arch CI upgrades 0.1.0 to the checksum-verified Beta 1 package,
