@@ -354,7 +354,7 @@ package-manager conflict checks atomically on the privileged side.
 ## Current capabilities
 
 - Terminal banner and thin `main.py` launcher.
-- System detection from `uname` and `/etc/os-release`.
+- System detection from `uname` and `/etc/os-release`, with `/usr/lib/os-release` as a fallback when the default file is missing.
 - Backend discovery for pacman, AUR (`paru`/`yay`) and Flatpak.
 - Installed package listing with accurate source labels:
   - pacman native/repository packages: `pacman -Qn`

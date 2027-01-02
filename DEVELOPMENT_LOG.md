@@ -676,3 +676,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Command timeout validation
 
 - Reject negative and non-finite subprocess timeouts before starting a child. Keep zero as an immediate timeout and preserve the explicit None option.
+
+## Distribution metadata fallback
+
+- Read the vendor os-release file when the default path is missing. Keep locally supplied metadata authoritative and avoid fallback for explicit custom paths.

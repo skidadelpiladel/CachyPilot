@@ -1,6 +1,6 @@
 """Read-only system inspection.
 
-This module never modifies the host: it reads ``/etc/os-release`` and ``uname``
+This module never modifies the host: it reads OS release metadata and ``uname``
 and reports the result. Package operations live in :mod:`cachypilot.backends`.
 """
 
@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 OS_RELEASE_PATH = Path("/etc/os-release")
+VENDOR_OS_RELEASE_PATH = Path("/usr/lib/os-release")
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,11 +49,17 @@ def parse_os_release(text: str) -> dict[str, str]:
 
 
 def read_os_release(path: Path | str = OS_RELEASE_PATH) -> dict[str, str]:
-    """Read and parse an os-release file, returning an empty mapping on failure."""
-    try:
-        return parse_os_release(Path(path).read_text(encoding="utf-8"))
-    except OSError, UnicodeDecodeError:
-        return {}
+    """Read os-release metadata, using the vendor file if the default is missing."""
+    primary = Path(path)
+    candidates = (primary, VENDOR_OS_RELEASE_PATH) if primary == OS_RELEASE_PATH else (primary,)
+    for candidate in candidates:
+        try:
+            return parse_os_release(candidate.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            continue
+        except OSError, UnicodeDecodeError:
+            break
+    return {}
 
 
 def detect_system_info(
