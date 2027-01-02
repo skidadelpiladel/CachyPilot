@@ -670,12 +670,19 @@ class TestFlatpakUpdateDetection:
         with pytest.raises(UpdateCheckError, match="boom"):
             self.backend(fake_runner).list_updates()
 
-    def test_malformed_output_is_reported(self, fake_runner: FakeRunner) -> None:
+    @pytest.mark.parametrize(
+        "output",
+        [
+            "garbage\n",
+            "app/org.gimp.GIMP/x86_64/stable\torg.videolan.VLC\tGIMP\t2.10.40\tflathub\n",
+        ],
+    )
+    def test_malformed_output_is_reported(self, fake_runner: FakeRunner, output: str) -> None:
         register_flatpak(
             fake_runner,
             "system",
             installed="org.gimp.GIMP/x86_64/stable\t2.10.38\n",
-            updates="garbage\n",
+            updates=output,
         )
         register_flatpak(fake_runner, "user")
         with pytest.raises(UpdateCheckError, match="unexpected flatpak"):
