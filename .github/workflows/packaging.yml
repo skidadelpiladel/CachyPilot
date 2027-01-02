@@ -156,8 +156,8 @@ jobs:
           test "$result" -eq 124
           test -f /tmp/cachypilot-xdg/cachypilot/cachypilot.db
           grep -Fx 'Icon=cachypilot' /usr/share/applications/cachypilot.desktop
-          icon=/usr/share/icons/hicolor/scalable/apps/cachypilot.svg
-          cmp "$icon" /usr/lib/cachypilot/cachypilot/ui/resources/cachypilot.svg
+          icon=/usr/share/icons/hicolor/512x512/apps/cachypilot.png
+          cmp "$icon" /usr/lib/cachypilot/cachypilot/ui/resources/cachypilot.png
           smoke /tmp/cachypilot-xdg check
           smoke /tmp/cachypilot-xdg relaunch
           yes | pacman -R cachypilot

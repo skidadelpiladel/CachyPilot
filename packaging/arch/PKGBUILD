@@ -11,7 +11,7 @@ optdepends=('pacman-contrib: Pacman update detection'
             'paru: AUR update detection'
             'yay: AUR update detection'
             'flatpak: Flatpak update detection')
-source=("cachypilot::git+https://github.com/skidadelpiladel/CachyPilot.git#commit=69097141bc9ad46e3dd28906c3095b75030efa25")
+source=("cachypilot::git+https://github.com/skidadelpiladel/CachyPilot.git#commit=3e4a74701f333ca3295c05bedd548476704629d6")
 sha256sums=('SKIP')
 
 package() {
@@ -21,8 +21,8 @@ package() {
   install -Dm644 "$srcdir/cachypilot/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "$srcdir/cachypilot/packaging/arch/cachypilot.desktop" \
     "$pkgdir/usr/share/applications/cachypilot.desktop"
-  install -Dm644 "$srcdir/cachypilot/src/cachypilot/ui/resources/cachypilot.svg" \
-    "$pkgdir/usr/share/icons/hicolor/scalable/apps/cachypilot.svg"
+  install -Dm644 "$srcdir/cachypilot/src/cachypilot/ui/resources/cachypilot.png" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/cachypilot.png"
   cat > "$pkgdir/usr/bin/cachypilot" <<'EOF'
 #!/usr/bin/env python
 import sys

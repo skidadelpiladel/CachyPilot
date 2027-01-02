@@ -753,4 +753,5 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 
 ## Desktop launcher identity
 
-- Share the Midnight Blue SVG between Qt, the sidebar and the hicolor theme. Match the desktop file ID and icon name. Check installed icon bytes, Qt rendering and removal in disposable Arch CI.
+- Share the Midnight Blue icon between Qt, the sidebar and the hicolor theme. Match the desktop file ID and icon name. Check installed icon bytes, Qt rendering and removal in disposable Arch CI.
+- The minimal Arch runner returned a null Qt pixmap for SVG in run 53272442112. Ship a 512 px PNG rendered from the vector master so Qt and launchers need no SVG plugin.

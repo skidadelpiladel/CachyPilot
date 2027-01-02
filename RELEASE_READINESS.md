@@ -3,7 +3,7 @@
 ## Unreleased Arch candidate
 
 The checked-in `0.1.1beta2-1` recipe pins Midnight Blue application commit
-`69097141bc9ad46e3dd28906c3095b75030efa25`. Regular CI substitutes its
+`3e4a74701f333ca3295c05bedd548476704629d6`. Regular CI substitutes its
 tested revision. For a pinned build, set `pinned_source=true` and supply
 that full SHA as `expected_source` from the reviewed application revision.
 The pin must match, be an ancestor of the workflow revision and have identical
