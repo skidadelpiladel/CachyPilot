@@ -93,8 +93,10 @@ class AurBackend(PackageBackend):
         runner: CommandRunner | None = None,
         which: Callable[[str], str | None] = shutil.which,
     ) -> None:
+        if helper is not None and helper not in AUR_HELPERS:
+            raise ValueError("AUR helper must be paru or yay")
         super().__init__(runner=runner, which=which)
-        self._helper = helper or self._find_helper()
+        self._helper = self._find_helper() if helper is None else helper
 
     def _find_helper(self) -> str | None:
         for name in AUR_HELPERS:
@@ -141,10 +143,11 @@ class AurBackend(PackageBackend):
                 f"{helper} -Qua failed with exit code {result.returncode}: {message}"
             )
 
+        if result.returncode == 1 and result.stderr.strip():
+            raise UpdateCheckError(f"{helper} -Qua failed: {result.stderr.strip()}")
+
         if result.stdout.strip():
             parser = parse_paru_upgrades if helper == "paru" else parse_yay_upgrades
             return parser(result.stdout)
 
-        if result.returncode == 1 and result.stderr.strip():
-            raise UpdateCheckError(f"{helper} -Qua failed: {result.stderr.strip()}")
         return []

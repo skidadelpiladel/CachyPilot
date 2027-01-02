@@ -307,9 +307,13 @@ class TestAurUpdateDetection:
         backend = AurBackend(runner=fake_runner, which=make_which([helper]))
         assert backend.list_updates() == []
 
-    def test_exit_code_1_with_error_message_is_an_error(self, fake_runner: FakeRunner) -> None:
+    @pytest.mark.parametrize("stdout", ["", "spotify 1.2.63-1 -> 1.2.64-1\n"])
+    def test_exit_code_1_with_error_message_is_an_error(
+        self, fake_runner: FakeRunner, stdout: str
+    ) -> None:
         fake_runner.add(
             ["/usr/bin/yay", "-Qua"],
+            stdout=stdout,
             stderr="error: failed to query AUR",
             returncode=1,
         )

@@ -719,3 +719,11 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Duplicate update rows in transaction plans
 
 - Reject a malformed result containing duplicate package identities before creating a plan. Repeated selection keys still represent one selected update.
+
+## AUR partial query failure
+
+- Preserve the helper error for exit code 1 even when the same command emits an update row. The synthetic test covers both empty and populated stdout.
+
+## AUR helper overrides
+
+- Reject unsupported explicit helper names before executable lookup. Automatic detection and explicit paru or yay selection remain supported.
