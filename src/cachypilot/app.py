@@ -35,7 +35,7 @@ def create_application(argv: Sequence[str] | None = None) -> QApplication:
     app.setApplicationName(APP_NAME)
     app.setApplicationDisplayName(APP_NAME)
     app.setDesktopFileName("cachypilot")
-    app.setWindowIcon(QIcon(str(resource_path("cachypilot.svg"))))
+    app.setWindowIcon(QIcon(str(resource_path("cachypilot.png"))))
     app.setApplicationVersion(__version__)
     app.setOrganizationName(APP_NAME)
     app.setStyle("Fusion")
