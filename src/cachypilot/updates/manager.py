@@ -16,7 +16,7 @@ from ..core.errors import (
     UpdateCheckInProgressError,
     UpdateToolUnavailableError,
 )
-from ..core.models import BackendKind, Update
+from ..core.models import FLATPAK_SCOPES, BackendKind, Update
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +135,11 @@ def _validate_update(backend_kind: BackendKind, update: object) -> Update:
         raise TypeError("Update.package_id must not be blank")
     if not update.name.strip():
         raise TypeError("Update.name must not be blank")
+    if backend_kind is BackendKind.FLATPAK:
+        if update.installation not in FLATPAK_SCOPES:
+            raise TypeError("Flatpak update requires a system or user installation scope")
+    elif update.installation:
+        raise TypeError("Only Flatpak updates may specify an installation scope")
     return update
 
 
@@ -150,6 +155,8 @@ class UpdateManager:
 
     def __init__(self, backends: Sequence[PackageBackend]) -> None:
         self._backends = list(backends)
+        if len({backend.kind for backend in self._backends}) != len(self._backends):
+            raise ValueError("UpdateManager accepts only one backend per source")
         self._lock = threading.Lock()
         self._last_result: UpdateCheckResult | None = None
 

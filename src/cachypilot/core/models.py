@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+FLATPAK_SCOPES: frozenset[str] = frozenset({"system", "user"})
+
 
 class BackendKind(StrEnum):
     """Package source CachyPilot can inspect."""
