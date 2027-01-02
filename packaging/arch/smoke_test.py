@@ -64,6 +64,10 @@ def smoke(phase: str, package_root: Path) -> None:
     with patch("cachypilot.system.shell.subprocess.Popen") as launch:
         launch.side_effect = AssertionError("The synthetic check must never launch a subprocess")
         window = MainWindow(backends=backends, database=database)
+        if phase == "relaunch":  # The upgrade starts with an unbranded Beta 1 check.
+            assert app.desktopFileName() == "cachypilot"
+            assert not app.windowIcon().pixmap(32, 32).isNull()
+            assert not window.windowIcon().pixmap(32, 32).isNull()
         window.resize(800, 540)
         window.show()
         wait_for(

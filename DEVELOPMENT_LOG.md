@@ -750,3 +750,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 - Repin the unreleased recipe to 16478fe388f2bfdc71b6f51a9bd9bedeebf448d4 after integrating #34 through #42. Public downloads remain on Beta 1.
 
 - Pinned dispatch 53267783424 failed Git ownership validation in the Arch job container. Scope workspace trust to the two provenance commands for the exact Actions checkout, leaving ancestry and content checks intact.
+
+## Desktop launcher identity
+
+- Share the Midnight Blue SVG between Qt, the sidebar and the hicolor theme. Match the desktop file ID and icon name. Check installed icon bytes, Qt rendering and removal in disposable Arch CI.

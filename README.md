@@ -56,8 +56,9 @@ tools are optional dependencies. The package targets Arch Linux and CachyOS;
 it is not a universal Linux package. No official repository or AUR package
 exists. The public [Beta 1 prerelease](https://github.com/skidadelpiladel/CachyPilot/releases/tag/v0.1.1-beta.1)
 is `v0.1.1-beta.1`. The desktop app
-reports `0.1.1`, and the Arch package version is `0.1.1beta1-1`. No project
-icon is available yet.
+reports `0.1.1`, and the Arch package version is `0.1.1beta1-1`. Beta 1 has no launcher icon.
+The unreleased candidate installs a Midnight Blue icon in the hicolor theme
+and uses the same mark for the application window and sidebar.
 
 Download the [Arch package](https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.1-beta.1/cachypilot-0.1.1beta1-1-any.pkg.tar.zst)
 and [SHA-256 checksum](https://github.com/skidadelpiladel/CachyPilot/releases/download/v0.1.1-beta.1/cachypilot-0.1.1beta1-1-any.pkg.tar.zst.sha256).
