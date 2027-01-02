@@ -680,3 +680,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Conflicting AUR update rows
 
 - Collapse identical parsed rows and reject conflicting versions or ignored flags from either supported helper.
+
+## Conflicting Flatpak versions
+
+- Report contradictory target versions for the same ref and origin within one installation. Preserve results from the other installation and allow distinct refs.
