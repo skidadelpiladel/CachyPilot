@@ -744,3 +744,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 
 - Reuse the dashboard's incomplete-check decision for zero results, including partial checks. Select all shown adds visible rows and is disabled for an empty filter. Preference errors stay in the status bar without replacing saved history.
 - Reproduced all three issues with direct mocked callbacks. Added widget regressions with dashboard refresh suppressed for isolated checks.
+
+## Integrated Beta 2 candidate
+
+- Repin the unreleased recipe to 16478fe388f2bfdc71b6f51a9bd9bedeebf448d4 after integrating #34 through #42. Public downloads remain on Beta 1.
