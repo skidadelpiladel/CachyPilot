@@ -174,6 +174,21 @@ class TestAurBackend:
         backend = AurBackend(runner=fake_runner, which=make_which(["yay"]))
         assert backend.executable_name == "yay"
 
+    @pytest.mark.parametrize("helper", ["other-helper", "/opt/bin/yay", ""])
+    def test_rejects_unsupported_helper_overrides(
+        self, fake_runner: FakeRunner, helper: str
+    ) -> None:
+        with pytest.raises(ValueError, match="paru or yay"):
+            AurBackend(helper=helper, runner=fake_runner, which=make_which([helper, "paru"]))
+        assert not fake_runner.calls
+
+    def test_explicit_yay_overrides_auto_detection(self, fake_runner: FakeRunner) -> None:
+        fake_runner.add(["/usr/bin/yay", "-Qm"], stdout="spotify 1.2.63-1\n")
+        backend = AurBackend(helper="yay", runner=fake_runner, which=make_which(["paru", "yay"]))
+
+        assert backend.list_installed() == [Package("spotify", "1.2.63-1", BackendKind.AUR)]
+        assert fake_runner.calls == [("/usr/bin/yay", "-Qm")]
+
     def test_missing_helper_is_unavailable_with_explanation(self, fake_runner: FakeRunner) -> None:
         backend = AurBackend(runner=fake_runner, which=make_which([]))
         status = backend.status()

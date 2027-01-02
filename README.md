@@ -109,6 +109,7 @@ when that work finishes, even if history is unavailable.
 ### AUR: `yay -Qua` and `paru -Qua`
 
 - The installed helper is detected (`paru` preferred over `yay`).
+  Explicit backend overrides accept only those two helper names.
 - The backend runs only `<helper> -Qua`, the documented non-mutating AUR
   upgrade query. It never builds, installs, upgrades or syncs.
 - `yay` and `paru` have separate output parsers:

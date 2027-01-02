@@ -672,3 +672,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## AUR partial query failure
 
 - Preserve the helper error for exit code 1 even when the same command emits an update row. The synthetic test covers both empty and populated stdout.
+
+## AUR helper overrides
+
+- Reject unsupported explicit helper names before executable lookup. Automatic detection and explicit paru or yay selection remain supported.
