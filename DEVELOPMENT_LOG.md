@@ -672,3 +672,7 @@ limitations and commits. Keep entries concise; do not duplicate old details.
 ## Update source scope validation
 
 - Reject malformed installation scopes before publishing source results, preserving updates from unaffected sources. Use the same permitted Flatpak scopes in aggregation and planning.
+
+## Unique update sources
+
+- Reject duplicate backend kinds at manager construction to prevent ambiguous source statuses and unpersistable history results.

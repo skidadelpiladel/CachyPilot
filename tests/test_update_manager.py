@@ -384,3 +384,11 @@ def test_timestamps_are_recent_utc() -> None:
     assert result.started_at >= datetime(2025, 1, 1, tzinfo=UTC)
     assert result.finished_at >= result.started_at
     assert result.duration_seconds >= 0.0
+
+
+def test_update_manager_rejects_duplicate_source_backends() -> None:
+    first = StubBackend(BackendKind.PACMAN, [update("bash", BackendKind.PACMAN)])
+    second = StubBackend(BackendKind.PACMAN, [update("editor", BackendKind.PACMAN)])
+
+    with pytest.raises(ValueError, match="one backend per source"):
+        UpdateManager([first, second])
